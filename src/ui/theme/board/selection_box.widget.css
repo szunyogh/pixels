@@ -1,0 +1,14 @@
+.selection-box {
+    --selection-border: 2px;
+    --selection-rgb: var(--free-rgb);
+
+    position: absolute;
+    box-sizing: border-box;
+    border: calc(var(--selection-border) / var(--zoom)) solid rgb(var(--selection-rgb));
+    background: rgba(var(--selection-rgb), 0.45);
+    pointer-events: none;
+}
+
+.selection-box--invalid {
+    --selection-rgb: var(--invalid-rgb);
+}

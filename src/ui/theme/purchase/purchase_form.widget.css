@@ -1,0 +1,79 @@
+.purchase-form {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.purchase-form__section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.purchase-form__title {
+    margin: 0;
+    font-size: var(--font-lg);
+    font-weight: 600;
+}
+
+.purchase-form__preview-label {
+    margin-top: 6px;
+}
+
+.purchase-form__preview-wrap {
+    display: flex;
+    justify-content: center;
+}
+
+.purchase-form__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--board-surface);
+    border: 1px dashed var(--border-dashed);
+    border-radius: var(--radius);
+    font-size: var(--font-xs);
+    color: var(--text-faint);
+}
+
+.purchase-form__preview-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.purchase-form__row {
+    display: flex;
+    justify-content: space-between;
+}
+
+.purchase-form__row--total {
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-weight: 600;
+}
+
+.purchase-form__terms {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: var(--space-1) 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-label);
+    cursor: pointer;
+}
+
+.purchase-form__checkbox {
+    margin-top: 3px;
+    accent-color: var(--link);
+}
+
+.purchase-form__legal-link {
+    color: var(--link);
+    text-decoration: underline;
+}

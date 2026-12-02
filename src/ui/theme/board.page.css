@@ -1,0 +1,57 @@
+.board-page {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.board-page__main {
+    flex: 1;
+    min-height: 0;
+}
+
+.board-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.board-scroller {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    scrollbar-gutter: stable;
+}
+
+.board-sticky {
+    position: sticky;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+}
+
+.board-canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.board-canvas--disabled {
+    cursor: default;
+}
+
+.board-canvas--panning {
+    touch-action: pan-x pan-y;
+}
+
+.board-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform: scale(var(--zoom));
+    transform-origin: 0 0;
+    pointer-events: none;
+}

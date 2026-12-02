@@ -1,0 +1,5 @@
+.region-image {
+    position: absolute;
+    object-fit: cover;
+    pointer-events: none;
+}

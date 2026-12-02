@@ -1,0 +1,43 @@
+.minimap {
+    --mm-ease-hide: cubic-bezier(0.6, -0.55, 0.74, 0.05);
+    --mm-ease-show: cubic-bezier(0.34, 1.7, 0.64, 1);
+
+    left: var(--space-4);
+    width: var(--mm-size);
+    height: var(--mm-size);
+    box-sizing: border-box;
+    padding: var(--mm-pad);
+    border-width: var(--mm-border);
+    border-radius: var(--mm-radius);
+    background-color: var(--board-backdrop);
+    transform: translateX(0);
+    transition: transform 0.7s var(--mm-ease-show);
+}
+
+.minimap--hidden {
+    transform: translateX(calc(-100% - 40px));
+    transition: transform 0.5s var(--mm-ease-hide);
+    pointer-events: none;
+}
+
+.minimap__map {
+    position: relative;
+    width: var(--mm-map);
+    height: var(--mm-map);
+}
+
+.minimap__canvas {
+    display: block;
+    width: var(--mm-map);
+    height: var(--mm-map);
+    border-radius: var(--mm-map-radius);
+}
+
+.minimap__frame {
+    position: absolute;
+    box-sizing: border-box;
+    border: 1.5px solid #f5f4f4;
+    border-radius: var(--mm-map-radius);
+    background-color: rgba(244, 244, 245, 0.14);
+    pointer-events: none;
+}

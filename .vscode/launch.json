@@ -1,0 +1,55 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            // Fejlesztői debug: Vite dev szerver + HMR
+            "name": "Web: Debug (dev szerver)",
+            "type": "node",
+            "request": "launch",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": [
+                "run",
+                "dev",
+                "--",
+                "--port",
+                "5173",
+                "--strictPort"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "env": {
+                "NO_COLOR": "1"
+            },
+            "serverReadyAction": {
+                "action": "debugWithEdge",
+                "pattern": "Local:",
+                "uriFormat": "http://localhost:5173",
+                "webRoot": "${workspaceFolder}",
+                "killOnServerStop": true
+            }
+        },
+        {
+            // Release: tsc + vite build, majd a kész dist kiszolgálása preview-val
+            "name": "Web: Release (build + preview)",
+            "type": "node",
+            "request": "launch",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": [
+                "run",
+                "release"
+            ],
+            "cwd": "${workspaceFolder}",
+            "console": "internalConsole",
+            "env": {
+                "NO_COLOR": "1"
+            },
+            "serverReadyAction": {
+                "action": "debugWithEdge",
+                "pattern": "Local:",
+                "uriFormat": "http://localhost:5173",
+                "webRoot": "${workspaceFolder}",
+                "killOnServerStop": true
+            }
+        }
+    ]
+}

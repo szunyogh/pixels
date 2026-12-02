@@ -1,0 +1,50 @@
+.zoom-controls {
+    right: var(--space-4);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-radius: var(--radius);
+    background-color: var(--overlay-bg);
+    backdrop-filter: blur(8px);
+    color: var(--overlay-text);
+    font-size: var(--font-xs);
+}
+
+.zoom-controls__btn {
+    height: 28px;
+    min-width: 28px;
+    padding: 0 6px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    font-size: var(--font-sm);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.zoom-controls__btn:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+.zoom-controls__btn--wide {
+    padding: 0 10px;
+}
+
+.zoom-controls__btn--level {
+    min-width: 48px;
+    font-variant-numeric: tabular-nums;
+}
+
+.zoom-controls__btn--accent {
+    color: var(--link);
+}
+
+.zoom-controls__divider {
+    width: 1px;
+    height: 16px;
+    margin: 0 2px;
+    background-color: var(--overlay-border);
+}
