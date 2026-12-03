@@ -1,3 +1,4 @@
+import { Theme } from "../controllers/setting/setting.state";
 import { SavedViewModel } from "../models/saved_view.model";
 
 export enum StorageKind {
@@ -9,6 +10,7 @@ export class StorageService {
     static readonly KEYS = {
         ownerKey: "pixels.ownerKey",
         boardView: "pixels.board.view",
+        theme: "pixels.theme",
     } as const;
 
     private _ownerKey: string | null = null;
@@ -34,6 +36,14 @@ export class StorageService {
         }
     }
 
+    private _remove(key: string, kind: StorageKind): void {
+        try {
+            this._open(kind).removeItem(key);
+        } catch {
+            console.warn(`StorageService: failed to remove key "${key}"`);
+        }
+    }
+
     private _randomId(): string {
         if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
         const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -54,5 +64,15 @@ export class StorageService {
 
     saveView(view: SavedViewModel): void {
         this._set(StorageService.KEYS.boardView, view.serialize(), StorageKind.Session);
+    }
+
+    loadTheme(): Theme | null {
+        const raw = this._get(StorageService.KEYS.theme, StorageKind.Local);
+        return Object.values(Theme).find((t) => t === raw) ?? null;
+    }
+
+    saveTheme(theme: Theme | null): void {
+        if (theme) this._set(StorageService.KEYS.theme, theme, StorageKind.Local);
+        else this._remove(StorageService.KEYS.theme, StorageKind.Local);
     }
 }

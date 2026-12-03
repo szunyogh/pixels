@@ -7,6 +7,7 @@ import { Viewport } from "../../utils/viewport";
 import "../theme/minimap.widget.css";
 import { cssVars } from "../theme/css_vars";
 import { canvasTheme } from "../theme/canvas_theme";
+import { SettingController } from "../../controllers/setting/setting.controller";
 
 const SCALE = 1.5;
 
@@ -38,6 +39,8 @@ export default function Minimap() {
 
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
+    const theme = useSelect(SettingController, (s) => s.theme);
+
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -61,7 +64,7 @@ export default function Minimap() {
             ctx.fillStyle = r.status === "Reserved" ? theme.minimapReserved : theme.minimapTaken;
             ctx.fillRect(r.x * k, r.y * k, Math.max(1, r.w * k), Math.max(1, r.h * k));
         }
-    }, [regions]);
+    }, [regions, theme]);
 
     const k = MAP / Viewport.WORLD_SIZE;
     const left = Geometry.clamp(vx, 0, Viewport.WORLD_SIZE) * k;

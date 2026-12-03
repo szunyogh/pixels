@@ -9,7 +9,7 @@
     width: 600px;
     max-width: 100vw;
     background: var(--surface);
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4);
+    box-shadow: var(--shadow-drawer);
     transform: translateX(100%);
     visibility: hidden;
     transition: transform 0.25s ease, visibility 0s linear 0.25s;

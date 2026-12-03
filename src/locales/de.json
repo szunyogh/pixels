@@ -1,0 +1,74 @@
+{
+    "common": {
+        "currency": "HUF",
+        "amount": "{{value}} $t(common.currency)"
+    },
+    "language": {
+        "label": "Sprache"
+    },
+    "header": {
+        "info": "{{total}} Pixel · {{price}} $t(common.currency) / Pixel · mindestens {{unit}}×{{unit}} Pixel ({{minPrice}} $t(common.currency)) · jede Seite ist durch {{unit}} teilbar",
+        "free": "Frei",
+        "reserved": "Reserviert",
+        "invalid": "Ungültig",
+        "selection": "{{w}}×{{h}} px · {{area}} px × {{price}} $t(common.currency) =",
+        "buy": "Kaufen"
+    },
+    "check": {
+        "noSelection": "Ziehe, um ein Rechteck auszuwählen.",
+        "notDivisible": "Die Auswahl ist nicht durch {{unit}} teilbar",
+        "tooSmall": "Die Auswahl muss mindestens {{unit}}×{{unit}} Pixel groß sein ({{minPrice}} $t(common.currency))",
+        "outOfBounds": "Die Auswahl ragt über das Spielfeld hinaus",
+        "overlaps": "Die Auswahl überschneidet sich mit einem bestehenden Bereich",
+        "firstCorner": "Die erste Auswahl muss bei (0, 0) beginnen",
+        "notAdjacent": "Die neue Auswahl muss mit einer Kante an einen bestehenden Block grenzen",
+        "ok": "Alles in Ordnung, der ausgewählte Bereich kann gekauft werden."
+    },
+    "drawer": {
+        "title": "Kauf",
+        "close": "Schließen"
+    },
+    "purchase": {
+        "imageTitle": "Bild oder GIF",
+        "hint": "PNG, JPG, GIF oder WebP, maximal {{max}} MB. Das Bild wird auf die Größe der Auswahl zugeschnitten.",
+        "previewLabel": "Vorschau",
+        "noImage": "Kein Bild",
+        "summaryTitle": "Zusammenfassung",
+        "area": "Fläche",
+        "unitPrice": "Einzelpreis",
+        "unitPriceValue": "{{price}} $t(common.currency) / px",
+        "totalLine": "{{area}} px × {{price}} $t(common.currency)",
+        "paymentTitle": "Zahlung",
+        "stripeNotice": "Die Zahlung erfolgt auf der sicheren Seite von Stripe (Karte, Google Pay, Apple Pay).",
+        "terms": "Ich habe die <terms>AGB</terms> und die <privacy>Datenschutzerklärung</privacy> gelesen und akzeptiere sie und verlange ausdrücklich den sofortigen Beginn der digitalen Leistung (mir ist bekannt, dass ich dadurch mein 14-tägiges Widerrufsrecht verliere).",
+        "redirecting": "Weiterleitung zur Zahlung…",
+        "buy": "Kaufen · {{total}} $t(common.currency)",
+        "reservedUntil": "Deine Reservierung ist bis {{time}} gültig."
+    },
+    "dropzone": {
+        "release": "Bild loslassen",
+        "drag": "Ziehe ein Bild oder GIF hierher",
+        "or": "oder",
+        "another": "Anderes Bild",
+        "choose": "Bild auswählen"
+    },
+    "zoom": {
+        "out": "Verkleinern",
+        "in": "Vergrößern",
+        "reset": "100-%-Ansicht",
+        "full": "Alles",
+        "fullTitle": "Gesamte Breite anzeigen",
+        "touchTitle": "Touch-Modus wechseln",
+        "move": "Verschieben",
+        "select": "Auswählen"
+    },
+    "footer": {
+        "imprint": "Impressum",
+        "terms": "AGB",
+        "privacy": "Datenschutz"
+    },
+    "theme": {
+        "light": "Hell",
+        "dark": "Dunkel"
+    }
+}

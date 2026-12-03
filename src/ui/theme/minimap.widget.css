@@ -36,8 +36,8 @@
 .minimap__frame {
     position: absolute;
     box-sizing: border-box;
-    border: 1.5px solid #f5f4f4;
+    border: 1.5px solid var(--minimap-frame-border);
     border-radius: var(--mm-map-radius);
-    background-color: rgba(244, 244, 245, 0.14);
+    background-color: var(--minimap-frame-fill);
     pointer-events: none;
 }

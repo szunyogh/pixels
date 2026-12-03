@@ -1,0 +1,74 @@
+{
+    "common": {
+        "currency": "HUF",
+        "amount": "{{value}} $t(common.currency)"
+    },
+    "language": {
+        "label": "Language"
+    },
+    "header": {
+        "info": "{{total}} pixels · {{price}} $t(common.currency) / pixel · minimum {{unit}}×{{unit}} pixels ({{minPrice}} $t(common.currency)) · every side is divisible by {{unit}}",
+        "free": "Free",
+        "reserved": "Reserved",
+        "invalid": "Invalid",
+        "selection": "{{w}}×{{h}} px · {{area}} px × {{price}} $t(common.currency) =",
+        "buy": "Buy"
+    },
+    "check": {
+        "noSelection": "Drag to select a rectangle.",
+        "notDivisible": "The selection is not divisible by {{unit}}",
+        "tooSmall": "The selection must be at least {{unit}}×{{unit}} pixels ({{minPrice}} $t(common.currency))",
+        "outOfBounds": "The selection extends beyond the board",
+        "overlaps": "The selection overlaps an existing area",
+        "firstCorner": "The first selection must start at (0, 0)",
+        "notAdjacent": "The new selection must share an edge with an existing block",
+        "ok": "All good, the selected area can be purchased."
+    },
+    "drawer": {
+        "title": "Purchase",
+        "close": "Close"
+    },
+    "purchase": {
+        "imageTitle": "Image or GIF",
+        "hint": "PNG, JPG, GIF or WebP, up to {{max}} MB. The image is cropped to the selection size.",
+        "previewLabel": "Preview",
+        "noImage": "No image",
+        "summaryTitle": "Summary",
+        "area": "Area",
+        "unitPrice": "Unit price",
+        "unitPriceValue": "{{price}} $t(common.currency) / px",
+        "totalLine": "{{area}} px × {{price}} $t(common.currency)",
+        "paymentTitle": "Payment",
+        "stripeNotice": "Payment is handled on Stripe's secure page (card, Google Pay, Apple Pay).",
+        "terms": "I have read and accept the <terms>Terms and Conditions</terms> and the <privacy>Privacy Policy</privacy>, and I expressly request that the digital service begins immediately (acknowledging that I thereby lose my 14-day right of withdrawal).",
+        "redirecting": "Redirecting to payment…",
+        "buy": "Buy · {{total}} $t(common.currency)",
+        "reservedUntil": "Your reservation is valid until {{time}}."
+    },
+    "dropzone": {
+        "release": "Drop the image",
+        "drag": "Drag an image or GIF here",
+        "or": "or",
+        "another": "Another image",
+        "choose": "Choose image"
+    },
+    "zoom": {
+        "out": "Zoom out",
+        "in": "Zoom in",
+        "reset": "100% view",
+        "full": "Fit",
+        "fullTitle": "Show full width",
+        "touchTitle": "Switch touch mode",
+        "move": "Pan",
+        "select": "Select"
+    },
+    "footer": {
+        "imprint": "Legal notice",
+        "terms": "Terms",
+        "privacy": "Privacy"
+    },
+    "theme": {
+        "light": "Light",
+        "dark": "Dark"
+    }
+}

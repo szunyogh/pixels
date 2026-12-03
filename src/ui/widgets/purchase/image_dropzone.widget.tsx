@@ -4,8 +4,11 @@ import { PurchaseController } from "../../../controllers/purchase/purchase.contr
 import { ALLOWED_IMAGE_TYPES } from "../../../utils/constants";
 import { ImageAddIcon } from "../../../assets/icons";
 import "../../theme/purchase/image_dropzone.widget.css";
+import { useTranslation } from "react-i18next";
 
 export default function ImageDropzone() {
+    const { t } = useTranslation();
+
     const purchase = useRead(PurchaseController);
     const hasFile = useSelect(PurchaseController, (s) => s.hasFile);
     const disabled = useSelect(PurchaseController, (s) => s.paying);
@@ -52,11 +55,11 @@ export default function ImageDropzone() {
             >
                 <ImageAddIcon size={32} />
                 {dragging ? (
-                    <span>Engedd el a képet</span>
+                    <span>{t("dropzone.release")}</span>
                 ) : (
                     <>
-                        <span>Húzd ide a képet vagy GIF-et</span>
-                        <span className="dropzone__or">vagy</span>
+                        <span>{t("dropzone.drag")}</span>
+                        <span className="dropzone__or">{t("dropzone.or")}</span>
                         <button
                             type="button"
                             className="btn btn-tonal btn-with-icon"
@@ -64,7 +67,7 @@ export default function ImageDropzone() {
                             onClick={() => inputRef.current?.click()}
                         >
                             <ImageAddIcon />
-                            {hasFile ? "Másik kép" : "Kép kiválasztása"}
+                            {hasFile ? t("dropzone.another") : t("dropzone.choose")}
                         </button>
                     </>
                 )}

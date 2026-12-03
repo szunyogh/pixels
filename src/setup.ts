@@ -7,6 +7,7 @@ import { NavigationService } from "./services/navigation.service";
 import { router } from "./core/router";
 import { BoardController } from "./controllers/board/board.controller";
 import { PurchaseController } from "./controllers/purchase/purchase.controller";
+import { SettingController } from "./controllers/setting/setting.controller";
 
 export function setupLocator() {
     locator
@@ -16,5 +17,6 @@ export function setupLocator() {
         .register(RegionService, () => new RegionService())
         .register(BoardHubService, () => new BoardHubService())
         .register(BoardController, () => new BoardController())
-        .register(PurchaseController, () => new PurchaseController());
+        .register(PurchaseController, () => new PurchaseController())
+        .register(SettingController, () => new SettingController());
 }

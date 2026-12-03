@@ -1,0 +1,74 @@
+{
+    "common": {
+        "currency": "HUF",
+        "amount": "{{value}} $t(common.currency)"
+    },
+    "language": {
+        "label": "Langue"
+    },
+    "header": {
+        "info": "{{total}} pixels · {{price}} $t(common.currency) / pixel · minimum {{unit}}×{{unit}} pixels ({{minPrice}} $t(common.currency)) · chaque côté est divisible par {{unit}}",
+        "free": "Libre",
+        "reserved": "Réservé",
+        "invalid": "Invalide",
+        "selection": "{{w}}×{{h}} px · {{area}} px × {{price}} $t(common.currency) =",
+        "buy": "Acheter"
+    },
+    "check": {
+        "noSelection": "Faites glisser pour sélectionner un rectangle.",
+        "notDivisible": "La sélection n'est pas divisible par {{unit}}",
+        "tooSmall": "La sélection doit faire au minimum {{unit}}×{{unit}} pixels ({{minPrice}} $t(common.currency))",
+        "outOfBounds": "La sélection dépasse du plateau",
+        "overlaps": "La sélection chevauche une zone existante",
+        "firstCorner": "La première sélection doit commencer en (0, 0)",
+        "notAdjacent": "La nouvelle sélection doit partager un côté avec un bloc existant",
+        "ok": "Parfait, la zone sélectionnée peut être achetée."
+    },
+    "drawer": {
+        "title": "Achat",
+        "close": "Fermer"
+    },
+    "purchase": {
+        "imageTitle": "Image ou GIF",
+        "hint": "PNG, JPG, GIF ou WebP, {{max}} Mo maximum. L'image est recadrée à la taille de la sélection.",
+        "previewLabel": "Aperçu",
+        "noImage": "Aucune image",
+        "summaryTitle": "Récapitulatif",
+        "area": "Surface",
+        "unitPrice": "Prix unitaire",
+        "unitPriceValue": "{{price}} $t(common.currency) / px",
+        "totalLine": "{{area}} px × {{price}} $t(common.currency)",
+        "paymentTitle": "Paiement",
+        "stripeNotice": "Le paiement s'effectue sur la page sécurisée de Stripe (carte, Google Pay, Apple Pay).",
+        "terms": "J'ai lu et j'accepte les <terms>CGV</terms> et la <privacy>politique de confidentialité</privacy>, et je demande expressément l'exécution immédiate du service numérique (en reconnaissant que je perds ainsi mon droit de rétractation de 14 jours).",
+        "redirecting": "Redirection vers le paiement…",
+        "buy": "Acheter · {{total}} $t(common.currency)",
+        "reservedUntil": "Votre réservation est valable jusqu'à {{time}}."
+    },
+    "dropzone": {
+        "release": "Déposez l'image",
+        "drag": "Glissez une image ou un GIF ici",
+        "or": "ou",
+        "another": "Autre image",
+        "choose": "Choisir une image"
+    },
+    "zoom": {
+        "out": "Zoom arrière",
+        "in": "Zoom avant",
+        "reset": "Vue à 100 %",
+        "full": "Tout",
+        "fullTitle": "Afficher toute la largeur",
+        "touchTitle": "Changer de mode tactile",
+        "move": "Déplacer",
+        "select": "Sélectionner"
+    },
+    "footer": {
+        "imprint": "Mentions légales",
+        "terms": "CGV",
+        "privacy": "Confidentialité"
+    },
+    "theme": {
+        "light": "Clair",
+        "dark": "Sombre"
+    }
+}

@@ -1,0 +1,74 @@
+{
+    "common": {
+        "currency": "HUF",
+        "amount": "{{value}} $t(common.currency)"
+    },
+    "language": {
+        "label": "Idioma"
+    },
+    "header": {
+        "info": "{{total}} píxeles · {{price}} $t(common.currency) / píxel · mínimo {{unit}}×{{unit}} píxeles ({{minPrice}} $t(common.currency)) · cada lado es divisible por {{unit}}",
+        "free": "Libre",
+        "reserved": "Reservado",
+        "invalid": "No válido",
+        "selection": "{{w}}×{{h}} px · {{area}} px × {{price}} $t(common.currency) =",
+        "buy": "Comprar"
+    },
+    "check": {
+        "noSelection": "Arrastra para seleccionar un rectángulo.",
+        "notDivisible": "La selección no es divisible por {{unit}}",
+        "tooSmall": "La selección debe ser de al menos {{unit}}×{{unit}} píxeles ({{minPrice}} $t(common.currency))",
+        "outOfBounds": "La selección se sale del tablero",
+        "overlaps": "La selección se superpone con un área existente",
+        "firstCorner": "La primera selección debe empezar en (0, 0)",
+        "notAdjacent": "La nueva selección debe compartir un borde con un bloque existente",
+        "ok": "Perfecto, el área seleccionada se puede comprar."
+    },
+    "drawer": {
+        "title": "Compra",
+        "close": "Cerrar"
+    },
+    "purchase": {
+        "imageTitle": "Imagen o GIF",
+        "hint": "PNG, JPG, GIF o WebP, máximo {{max}} MB. La imagen se recorta al tamaño de la selección.",
+        "previewLabel": "Vista previa",
+        "noImage": "Sin imagen",
+        "summaryTitle": "Resumen",
+        "area": "Área",
+        "unitPrice": "Precio unitario",
+        "unitPriceValue": "{{price}} $t(common.currency) / px",
+        "totalLine": "{{area}} px × {{price}} $t(common.currency)",
+        "paymentTitle": "Pago",
+        "stripeNotice": "El pago se realiza en la página segura de Stripe (tarjeta, Google Pay, Apple Pay).",
+        "terms": "He leído y acepto los <terms>Términos y condiciones</terms> y la <privacy>política de privacidad</privacy>, y solicito expresamente el inicio inmediato del servicio digital (reconociendo que con ello pierdo mi derecho de desistimiento de 14 días).",
+        "redirecting": "Redirigiendo al pago…",
+        "buy": "Comprar · {{total}} $t(common.currency)",
+        "reservedUntil": "Tu reserva es válida hasta {{time}}."
+    },
+    "dropzone": {
+        "release": "Suelta la imagen",
+        "drag": "Arrastra aquí una imagen o un GIF",
+        "or": "o",
+        "another": "Otra imagen",
+        "choose": "Elegir imagen"
+    },
+    "zoom": {
+        "out": "Alejar",
+        "in": "Acercar",
+        "reset": "Vista al 100 %",
+        "full": "Todo",
+        "fullTitle": "Mostrar el ancho completo",
+        "touchTitle": "Cambiar el modo táctil",
+        "move": "Mover",
+        "select": "Seleccionar"
+    },
+    "footer": {
+        "imprint": "Aviso legal",
+        "terms": "Términos",
+        "privacy": "Privacidad"
+    },
+    "theme": {
+        "light": "Claro",
+        "dark": "Oscuro"
+    }
+}

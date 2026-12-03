@@ -9,10 +9,11 @@ export type CanvasTheme = {
     minimapReserved: string;
 };
 
-let cached: CanvasTheme | null = null;
+let cached: { key: string; theme: CanvasTheme } | null = null;
 
 export function canvasTheme(): CanvasTheme {
-    if (cached) return cached;
+    const key = document.documentElement.dataset.theme ?? "";
+    if (cached && cached.key === key) return cached.theme;
 
     const style = getComputedStyle(document.documentElement);
     const read = (name: string) => style.getPropertyValue(name).trim();
@@ -28,10 +29,6 @@ export function canvasTheme(): CanvasTheme {
         minimapReserved: read("--minimap-reserved"),
     };
 
-    if (theme.boardSurface) cached = theme;
+    if (theme.boardSurface) cached = { key, theme };
     return theme;
-}
-
-export function resetCanvasTheme() {
-    cached = null;
 }

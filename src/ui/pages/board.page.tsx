@@ -11,9 +11,14 @@ import Header from "../widgets/header.widget";
 import PurchaseDrawer from "../widgets/purchase/purchase_drawer.widget";
 import { cssVars } from "../theme/css_vars";
 import "../theme/board.page.css";
+import { SettingController } from "../../controllers/setting/setting.controller";
 
 
 export default function BoardPage() {
+    const settings = useRead(SettingController);
+
+    useEffect(() => settings.attach(), [settings]);
+
     return (
         <div className="board-page">
             <Header />
@@ -50,6 +55,8 @@ function _BoardPage() {
     useLayoutEffect(() => board.attach(scrollerRef.current!), [board]);
     useLayoutEffect(() => board.applyPendingScroll(), [board, zoom]);
 
+    const theme = useSelect(SettingController, (s) => s.theme);
+
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -66,7 +73,7 @@ function _BoardPage() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         DrawBoard(ctx, { width: canvasW, height: canvasH, sx, sy, zoom, viewW, viewH, regions });
-    }, [canvasW, canvasH, sx, sy, zoom, viewW, viewH, regions]);
+    }, [canvasW, canvasH, sx, sy, zoom, viewW, viewH, regions, theme]);
 
     const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
         if (disabled) return;

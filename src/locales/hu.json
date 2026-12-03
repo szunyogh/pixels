@@ -1,0 +1,74 @@
+{
+    "common": {
+        "currency": "Ft",
+        "amount": "{{value}} $t(common.currency)"
+    },
+    "language": {
+        "label": "Nyelv"
+    },
+    "header": {
+        "info": "{{total}} pixel · {{price}} $t(common.currency) / pixel · minimum {{unit}}×{{unit}} pixel ({{minPrice}} $t(common.currency)) · minden oldal {{unit}}-tel osztható",
+        "free": "Szabad",
+        "reserved": "Foglalt",
+        "invalid": "Érvénytelen",
+        "selection": "{{w}}×{{h}} px · {{area}} px × {{price}} $t(common.currency) =",
+        "buy": "Megveszem"
+    },
+    "check": {
+        "noSelection": "Húzással jelölj ki egy téglalapot.",
+        "notDivisible": "A kijelölés nem osztható {{unit}}-tel",
+        "tooSmall": "A kijelölés minimum {{unit}}×{{unit}} pixel ({{minPrice}} $t(common.currency))",
+        "outOfBounds": "A kijelölés kilóg a pályáról",
+        "overlaps": "A kijelölés ütközik egy meglévő területtel",
+        "firstCorner": "Az első kijelölésnek a (0, 0)-ból kell indulnia",
+        "notAdjacent": "Az új kijelölésnek élben kell csatlakoznia egy meglévő blokkhoz",
+        "ok": "Rendben, a kijelölt terület megvásárolható."
+    },
+    "drawer": {
+        "title": "Vásárlás",
+        "close": "Bezárás"
+    },
+    "purchase": {
+        "imageTitle": "Kép vagy GIF",
+        "hint": "PNG, JPG, GIF vagy WebP, legfeljebb {{max}} MB. A kép a kijelölés méretére vágódik.",
+        "previewLabel": "Előnézet",
+        "noImage": "Nincs kép",
+        "summaryTitle": "Összegzés",
+        "area": "Terület",
+        "unitPrice": "Egységár",
+        "unitPriceValue": "{{price}} $t(common.currency) / px",
+        "totalLine": "{{area}} px × {{price}} $t(common.currency)",
+        "paymentTitle": "Fizetés",
+        "stripeNotice": "A fizetés a Stripe biztonságos oldalán történik (kártya, Google Pay, Apple Pay).",
+        "terms": "Elolvastam és elfogadom az <terms>ÁSZF</terms>-et és az <privacy>adatvédelmi tájékoztatót</privacy>, és kifejezetten kérem a digitális teljesítés azonnali megkezdését (tudomásul véve, hogy ezzel elveszítem a 14 napos elállási jogomat).",
+        "redirecting": "Átirányítás a fizetéshez…",
+        "buy": "Megvásárlom · {{total}} $t(common.currency)",
+        "reservedUntil": "A foglalásod {{time}}-ig érvényes."
+    },
+    "dropzone": {
+        "release": "Engedd el a képet",
+        "drag": "Húzd ide a képet vagy GIF-et",
+        "or": "vagy",
+        "another": "Másik kép",
+        "choose": "Kép kiválasztása"
+    },
+    "zoom": {
+        "out": "Kicsinyítés",
+        "in": "Nagyítás",
+        "reset": "100%-os nézet",
+        "full": "Teljes",
+        "fullTitle": "Teljes szélesség megjelenítése",
+        "touchTitle": "Érintős mód váltása",
+        "move": "Mozgatás",
+        "select": "Kijelölés"
+    },
+    "footer": {
+        "imprint": "Impresszum",
+        "terms": "ÁSZF",
+        "privacy": "Adatvédelem"
+    },
+    "theme": {
+        "light": "Világos",
+        "dark": "Sötét"
+    }
+}
