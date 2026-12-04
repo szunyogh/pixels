@@ -1,13 +1,13 @@
 import { locator } from "ctrl-state";
-import { StorageService } from "./services/storage.service";
-import { ApiClient } from "./services/api/api";
-import { RegionService } from "./services/region.service";
-import { BoardHubService } from "./services/board_hub.service";
-import { NavigationService } from "./services/navigation.service";
-import { router } from "./core/router";
-import { BoardController } from "./controllers/board/board.controller";
-import { PurchaseController } from "./controllers/purchase/purchase.controller";
-import { SettingController } from "./controllers/setting/setting.controller";
+import { StorageService } from "../services/storage.service";
+import { ApiClient } from "../services/api/api";
+import { RegionService } from "../services/region.service";
+import { BoardHubService } from "../services/board_hub.service";
+import { NavigationService } from "../services/navigation.service";
+import { router } from "./router";
+import { BoardController } from "../controllers/board/board.controller";
+import { PurchaseController } from "../controllers/purchase/purchase.controller";
+import { SettingController } from "../controllers/setting/setting.controller";
 
 export function setupLocator() {
     locator
