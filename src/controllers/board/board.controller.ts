@@ -26,9 +26,18 @@ export class BoardController extends Controller<BoardState> {
         super(BoardController.initialState());
     }
 
+    private static loadSavedView() {
+        try {
+            return locator.get(StorageService).loadView();
+        } catch (e) {
+            console.error("[BoardController] Failed to load saved view", e);
+            return null;
+        }
+    }
+
     private static initialState(): BoardState {
         const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-        const saved = locator.get(StorageService).loadView();
+        const saved = BoardController.loadSavedView();
 
         return BoardState.create({
             coarse,
@@ -38,26 +47,30 @@ export class BoardController extends Controller<BoardState> {
     }
 
     setRegions(regions: RegionModel[]) {
-        this.setState(this.state.copyWith({ regions }));
+        this.changeState((state) => state.copyWith({ regions }));
     }
 
     setDisabled(disabled: boolean) {
-        this.setState(this.state.copyWith({ disabled }));
+        this.changeState((state) => state.copyWith({ disabled }));
     }
 
     togglePanning() {
-        this.setState(this.state.copyWith({ panning: !this.state.panning }));
+        this.changeState((state) => state.copyWith({ panning: !state.panning }));
     }
 
     attach(el: HTMLDivElement): () => void {
         this.scroller = el;
 
-        const saved = this.storage.loadView();
-        if (saved) {
-            el.scrollLeft = saved.x * this.state.zoom;
-            el.scrollTop = saved.y * this.state.zoom;
+        try {
+            const saved = this.storage.loadView();
+            if (saved) {
+                el.scrollLeft = saved.x * this.state.zoom;
+                el.scrollTop = saved.y * this.state.zoom;
+            }
+            this.readView(el);
+        } catch (e) {
+            console.error("[BoardController] Failed to restore saved view", e);
         }
-        this.readView(el);
 
         const observer = new ResizeObserver(() => this.syncView());
         observer.observe(el);
@@ -84,14 +97,18 @@ export class BoardController extends Controller<BoardState> {
     };
 
     private readView(el: HTMLDivElement) {
-        const newStateValues = {
-            requestedZoom: Math.max(this.state.requestedZoom, Viewport.minZoomFor(el.clientWidth)),
-            viewWidth: el.clientWidth,
-            viewHeight: el.clientHeight,
-            scrollX: el.scrollLeft,
-            scrollY: el.scrollTop,
-        };
-        this.setState(this.state.copyWith(newStateValues));
+        try {
+            const newStateValues = {
+                requestedZoom: Math.max(this.state.requestedZoom, Viewport.minZoomFor(el.clientWidth)),
+                viewWidth: el.clientWidth,
+                viewHeight: el.clientHeight,
+                scrollX: el.scrollLeft,
+                scrollY: el.scrollTop,
+            };
+            this.changeState((state) => state.copyWith(newStateValues));
+        } catch (e) {
+            console.error("[BoardController] Failed to read view", e);
+        }
     }
 
     syncView() {
@@ -101,98 +118,141 @@ export class BoardController extends Controller<BoardState> {
     }
 
     zoomTo(next: number, focal?: { x: number; y: number }) {
-        const el = this.scroller;
-        if (!el) return;
+        try {
+            const el = this.scroller;
+            if (!el) return;
 
-        const { clientWidth: w, clientHeight: h } = el;
-        const min = Viewport.minZoomFor(w);
-        const clampZoom = (z: number) => Geometry.clamp(z, min, Viewport.MAX_ZOOM);
+            const { clientWidth: w, clientHeight: h } = el;
+            const min = Viewport.minZoomFor(w);
+            const clampZoom = (z: number) => Geometry.clamp(z, min, Viewport.MAX_ZOOM);
 
-        const from = clampZoom(this.state.requestedZoom);
-        const to = clampZoom(next);
-        if (Math.abs(to - from) < Viewport.ZOOM_EPSILON) return;
+            const from = clampZoom(this.state.requestedZoom);
+            const to = clampZoom(next);
+            if (Math.abs(to - from) < Viewport.ZOOM_EPSILON) return;
 
-        this.pendingScroll = Viewport.scrollAfterZoom({
-            scroll: this.pendingScroll ?? { x: el.scrollLeft, y: el.scrollTop },
-            focal: focal ?? { x: w / 2, y: h / 2 },
-            size: { w, h },
-            from,
-            to,
-        });
-        this.setState(this.state.copyWith({ requestedZoom: to }));
+            this.pendingScroll = Viewport.scrollAfterZoom({
+                scroll: this.pendingScroll ?? { x: el.scrollLeft, y: el.scrollTop },
+                focal: focal ?? { x: w / 2, y: h / 2 },
+                size: { w, h },
+                from,
+                to,
+            });
+            this.changeState((state) => state.copyWith({ requestedZoom: to }));
+        } catch (e) {
+            console.error("[BoardController] Failed to zoom", e);
+        }
     }
 
     applyPendingScroll() {
-        const el = this.scroller;
-        const pending = this.pendingScroll;
-        if (!el || !pending) return;
+        try {
+            const el = this.scroller;
+            const pending = this.pendingScroll;
+            if (!el || !pending) return;
 
-        this.pendingScroll = null;
-        el.scrollLeft = pending.x;
-        el.scrollTop = pending.y;
-        this.syncView();
+            this.pendingScroll = null;
+            el.scrollLeft = pending.x;
+            el.scrollTop = pending.y;
+            this.syncView();
+        } catch (e) {
+            console.error("[BoardController] Failed to apply pending scroll", e);
+        }
     }
 
     private persistView() {
-        const { zoom, sx, sy } = this.state;
-        this.storage.saveView(new SavedViewModel(zoom, sx, Math.max(0, sy)));
+        try {
+            const { zoom, sx, sy } = this.state;
+            this.storage.saveView(new SavedViewModel(zoom, sx, Math.max(0, sy)));
+        } catch (e) {
+            // Pl. betelt a localStorage vagy privát mód: a nézet mentése nem kritikus
+            console.error("[BoardController] Failed to persist view", e);
+        }
     }
 
     beginSelection(clientX: number, clientY: number) {
-        if (this.state.disabled) return;
-        const cell = this.pointToCell(clientX, clientY);
-        if (cell) this.setState(this.state.copyWith({ anchor: cell, sel: Geometry.snapRectFrom(cell, cell) }));
+        try {
+            if (this.state.disabled) return;
+
+            const cell = this.pointToCell(clientX, clientY);
+            if (cell) this.changeState((state) => state.copyWith({ anchor: cell, sel: Geometry.snapRectFrom(cell, cell) }));
+        } catch (e) {
+            console.error("[BoardController] Failed to begin selection", e);
+        }
     }
 
     updateSelection(clientX: number, clientY: number) {
-        const { anchor } = this.state;
-        if (!anchor) return;
-        const cell = this.pointToCell(clientX, clientY);
-        if (cell) this.setState(this.state.copyWith({ sel: Geometry.snapRectFrom(anchor, cell) }));
+        try {
+            const { anchor } = this.state;
+            if (!anchor) return;
+
+            const cell = this.pointToCell(clientX, clientY);
+            if (cell) this.changeState((state) => state.copyWith({ sel: Geometry.snapRectFrom(anchor, cell) }));
+        } catch (e) {
+            console.error("[BoardController] Failed to update selection", e);
+        }
     }
 
     endSelection() {
-        const { anchor, sel } = this.state;
-        if (!anchor) return;
-        this.setState(this.state.copyWith({ anchor: null }));
-        if (sel) void this.reserve(sel);
+        try {
+            const { anchor, sel } = this.state;
+            if (!anchor) return;
+
+            this.changeState((state) => state.copyWith({ anchor: null }));
+            if (sel) void this.reserve(sel);
+        } catch (e) {
+            console.error("[BoardController] Failed to end selection", e);
+        }
     }
 
     private async reserve(rect: RectModel) {
-        this.setState(this.state.copyWith({ reserving: true }));
         try {
+            this.changeState((state) => state.copyWith({ reserving: true }));
+
             const region = RegionModel.reserveLocally(rect, RESERVATION_TTL_MS);
-            this.setState(this.state.copyWith({ myReservation: region }));
+            this.changeState((state) => state.copyWith({ myReservation: region }));
         } catch (e) {
-            console.error(e);
+            console.error("[BoardController] Failed to reserve region", e);
+            // TODO: dialógus: a foglalás nem sikerült (a szerveres foglalásnál ez már valós eset lesz)
         } finally {
-            this.setState(this.state.copyWith({ reserving: false }));
+            this.changeState((state) => state.copyWith({ reserving: false }));
         }
     }
 
     async openDrawer() {
-        const { myReservation, canBuy } = this.state;
-        if (!canBuy || !myReservation) return;
-        this.setState(this.state.copyWith({ disabled: true }));
-        await locator.get(PurchaseController).openDrawer(myReservation);
-        this.setState(this.state.copyWith({ disabled: false }));
+        try {
+            const { myReservation, canBuy } = this.state;
+            if (!canBuy || !myReservation) return;
+
+            this.changeState((state) => state.copyWith({ disabled: true }));
+            await locator.get(PurchaseController).openDrawer(myReservation);
+        } catch (e) {
+            console.error("[BoardController] Failed to open purchase drawer", e);
+            // TODO: dialógus: a vásárlási felület nem nyitható meg
+        } finally {
+            // Hiba esetén sem maradhat letiltva a tábla
+            this.changeState((state) => state.copyWith({ disabled: false }));
+        }
     }
 
     clearSelection() {
-        this.setState(this.state.copyWith({ anchor: null, sel: null }));
+        this.changeState((state) => state.copyWith({ anchor: null, sel: null }));
     }
 
     private pointToCell(clientX: number, clientY: number): PointModel | null {
-        const el = this.scroller;
-        if (!el) return null;
+        try {
+            const el = this.scroller;
+            if (!el) return null;
 
-        const rect = el.getBoundingClientRect();
-        const { sx, sy, zoom } = this.state;
-        const toCell = (world: number) => Geometry.clamp(Math.floor(world / Viewport.CELL), 0, GRID - 1);
+            const rect = el.getBoundingClientRect();
+            const { sx, sy, zoom } = this.state;
+            const toCell = (world: number) => Geometry.clamp(Math.floor(world / Viewport.CELL), 0, GRID - 1);
 
-        return new PointModel(
-            toCell(sx + (clientX - rect.left) / zoom),
-            toCell(sy + (clientY - rect.top) / zoom),
-        );
+            return new PointModel(
+                toCell(sx + (clientX - rect.left) / zoom),
+                toCell(sy + (clientY - rect.top) / zoom),
+            );
+        } catch (e) {
+            console.error("[BoardController] Failed to convert point to cell", e);
+            return null;
+        }
     }
 }

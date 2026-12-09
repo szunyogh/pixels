@@ -14,33 +14,49 @@ export class SettingController extends Controller<SettingState> {
     }
 
     private static initialState(): SettingState {
-        const storage = locator.get(StorageService);
-        const dark = typeof window !== "undefined" && window.matchMedia(DARK_QUERY).matches;
+        let dark = false;
+        let themePreference: Theme | null = null;
+
+        try {
+            dark = typeof window !== "undefined" && window.matchMedia(DARK_QUERY).matches;
+            themePreference = locator.get(StorageService).loadTheme();
+        } catch (e) {
+            console.error("[SettingController] Failed to load initial theme", e);
+        }
 
         return SettingState.create({
             systemTheme: dark ? Theme.Dark : Theme.Light,
-            themePreference: storage.loadTheme(),
+            themePreference,
         });
     }
 
     attach(): () => void {
-        const mq = window.matchMedia(DARK_QUERY);
-        const onSystemChange = (e: MediaQueryListEvent) => {
-            this.commit(this.state.copyWith({ systemTheme: e.matches ? Theme.Dark : Theme.Light }));
-        };
+        try {
+            const mq = window.matchMedia(DARK_QUERY);
+            const onSystemChange = (e: MediaQueryListEvent) => {
+                this.commit((state) => state.copyWith({ systemTheme: e.matches ? Theme.Dark : Theme.Light }));
+            };
 
-        mq.addEventListener("change", onSystemChange);
+            mq.addEventListener("change", onSystemChange);
 
-        this.commit(this.state);
+            this.commit((state) => state);
 
-        return () => {
-            mq.removeEventListener("change", onSystemChange);
-        };
+            return () => {
+                mq.removeEventListener("change", onSystemChange);
+            };
+        } catch (e) {
+            console.error("[SettingController] Failed to attach theme listener", e);
+            return () => { };
+        }
     }
 
     setTheme(theme: Theme) {
-        this.storage.saveTheme(theme);
-        this.commit(this.state.copyWith({ themePreference: theme }));
+        try {
+            this.storage.saveTheme(theme);
+        } catch (e) {
+            console.error("[SettingController] Failed to save theme", e);
+        }
+        this.commit((state) => state.copyWith({ themePreference: theme }));
     }
 
     toggleTheme() {
@@ -48,12 +64,16 @@ export class SettingController extends Controller<SettingState> {
     }
 
     followSystemTheme() {
-        this.storage.saveTheme(null);
-        this.commit(this.state.copyWith({ themePreference: null }));
+        try {
+            this.storage.saveTheme(null);
+        } catch (e) {
+            console.error("[SettingController] Failed to save system theme preference", e);
+        }
+        this.commit((state) => state.copyWith({ themePreference: null }));
     }
 
-    private commit(next: SettingState) {
-        this.setState(next);
-        document.documentElement.dataset.theme = next.theme;
+    private commit(updater: (current: SettingState) => SettingState) {
+        this.changeState(updater);
+        document.documentElement.dataset.theme = this.state.theme;
     }
 }

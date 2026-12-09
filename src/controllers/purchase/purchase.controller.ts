@@ -13,29 +13,44 @@ export class PurchaseController extends Controller<PurchaseState> {
     }
 
     private static consumeCheckoutResult(): CheckoutResult | null {
-        const result = new URLSearchParams(window.location.search).get("checkout");
-        if (!result) return null;
-        window.history.replaceState({}, "", window.location.pathname);
-        return result === "success" ? CheckoutResult.Succes : CheckoutResult.Cancel;
+        try {
+            const result = new URLSearchParams(window.location.search).get("checkout");
+            if (!result) return null;
+            window.history.replaceState({}, "", window.location.pathname);
+            return result === "success" ? CheckoutResult.Succes : CheckoutResult.Cancel;
+        } catch (e) {
+            console.error("[PurchaseController] Failed to read checkout result", e);
+            return null;
+        }
     }
 
     setReservation(reservation: RegionModel | null) {
-        const expiredWhileIdle = reservation === null && !this.state.paying;
-        const newStateValues = { reservation, open: this.state.open && !expiredWhileIdle };
-        this.setState(this.state.copyWith(newStateValues));
+        try {
+            const expiredWhileIdle = reservation === null && !this.state.paying;
+            const newStateValues = { reservation, open: this.state.open && !expiredWhileIdle };
+            this.changeState((state) => state.copyWith(newStateValues));
+        } catch (e) {
+            console.error("[PurchaseController] Failed to set reservation", e);
+        }
     }
 
     openDrawer(reservation: RegionModel): Promise<boolean> {
-        this._resolve?.(false);
-        const newStateValues = {
-            reservation,
-            open: true,
-            ...this.replaceFile(null),
-            problemMessage: null,
-            errorMessage: null,
-            acceptedTerms: false,
-        };
-        this.setState(this.state.copyWith(newStateValues));
+        try {
+            this._resolve?.(false);
+            const newStateValues = {
+                reservation,
+                open: true,
+                ...this.replaceFile(null),
+                problemMessage: null,
+                errorMessage: null,
+                acceptedTerms: false,
+            };
+            this.changeState((state) => state.copyWith(newStateValues));
+        } catch (e) {
+            console.error("[PurchaseController] Failed to open drawer", e);
+            // TODO: dialógus: a vásárlási felület nem nyitható meg
+            return Promise.resolve(false);
+        }
 
         return new Promise<boolean>((resolve) => {
             this._resolve = resolve;
@@ -43,29 +58,39 @@ export class PurchaseController extends Controller<PurchaseState> {
     }
 
     close(value: boolean) {
-        if (this.state.paying) return;
+        try {
+            if (this.state.paying) return;
 
-        this._resolve?.(value);
-        this._resolve = null;
-        this.setState(this.state.copyWith({ open: false }));
+            this._resolve?.(value);
+            this._resolve = null;
+            this.changeState((state) => state.copyWith({ open: false }));
+        } catch (e) {
+            console.error("[PurchaseController] Failed to close drawer", e);
+        }
     }
 
     selectFile(file: File) {
-        if (this.state.paying) return;
-        const problemMessage = this.validateImageFile(file);
-        const problemValues = {
-            ...this.replaceFile(problemMessage ? null : file),
-            problemMessage,
-        };
-        this.setState(this.state.copyWith(problemValues));
+        try {
+            if (this.state.paying) return;
+
+            const problemMessage = this.validateImageFile(file);
+            const problemValues = {
+                ...this.replaceFile(problemMessage ? null : file),
+                problemMessage,
+            };
+            this.changeState((state) => state.copyWith(problemValues));
+        } catch (e) {
+            console.error("[PurchaseController] Failed to select file", e);
+            // TODO: dialógus: a fájl feldolgozása nem sikerült
+        }
     }
 
     setAcceptedTerms(acceptedTerms: boolean) {
-        this.setState(this.state.copyWith({ acceptedTerms }));
+        this.changeState((state) => state.copyWith({ acceptedTerms }));
     }
 
     dismissNotice() {
-        this.setState(this.state.copyWith({ checkoutResult: null }));
+        this.changeState((state) => state.copyWith({ checkoutResult: null }));
     }
 
     async confirm() {
@@ -73,7 +98,7 @@ export class PurchaseController extends Controller<PurchaseState> {
             const { reservation, file, canSubmit } = this.state;
             if (!canSubmit || !reservation || !file) return;
 
-            this.setState(this.state.copyWith({ paying: true, errorMessage: null }));
+            this.changeState((state) => state.copyWith({ paying: true, errorMessage: null }));
 
             const region = reservation.copyWith({ status: RegionStatus.Sold, imageUrl: URL.createObjectURL(file), expiresAt: null });
 
@@ -86,11 +111,12 @@ export class PurchaseController extends Controller<PurchaseState> {
             //await uploadImage(reservation.id, file);
             //const { url } = await startCheckout(reservation.id);
             //window.location.assign(url);
-            this.setState(this.state.copyWith({ paying: false }));
+            this.changeState((state) => state.copyWith({ paying: false }));
 
             this.close(false);
-        } catch (error) {
-            this.setState(this.state.copyWith({ errorMessage: this.toErrorMessage(error), paying: false }));
+        } catch (e) {
+            console.error("[PurchaseController] Failed to confirm purchase", e);
+            this.changeState((state) => state.copyWith({ errorMessage: this.toErrorMessage(e), paying: false }));
         }
     }
 
@@ -116,6 +142,10 @@ export class PurchaseController extends Controller<PurchaseState> {
     }
 
     private onPageShow = (e: PageTransitionEvent) => {
-        if (e.persisted) this.setState(this.state.copyWith({ paying: false }));
+        try {
+            if (e.persisted) this.changeState((state) => state.copyWith({ paying: false }));
+        } catch (err) {
+            console.error("[PurchaseController] Failed to handle pageshow", err);
+        }
     };
 }

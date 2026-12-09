@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@microsoft/signalr": "^11.0.0",
+    "axios": "^1.22.0",
     "ctrl-state": "file:../ctrl-state",
     "i18next": "^27.2.10",
     "i18next-browser-languagedetector": "^8.3.1",
