@@ -70,5 +70,11 @@
     "theme": {
         "light": "Hell",
         "dark": "Dunkel"
+    },
+    "errors": {
+        "invalidImageType": "Es können nur PNG-, JPG-, GIF- oder WebP-Dateien hochgeladen werden.",
+        "imageTooLarge": "Die Datei darf höchstens {{max}} MB groß sein.",
+        "serverUnreachable": "Der Server ist nicht erreichbar.",
+        "unknown": "Unbekannter Fehler."
     }
 }

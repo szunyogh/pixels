@@ -70,5 +70,11 @@
     "theme": {
         "light": "Clair",
         "dark": "Sombre"
+    },
+    "errors": {
+        "invalidImageType": "Seuls les fichiers PNG, JPG, GIF ou WebP peuvent être téléchargés.",
+        "imageTooLarge": "Le fichier ne doit pas dépasser {{max}} Mo.",
+        "serverUnreachable": "Le serveur est inaccessible.",
+        "unknown": "Erreur inconnue."
     }
 }

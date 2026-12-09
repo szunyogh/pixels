@@ -70,5 +70,11 @@
     "theme": {
         "light": "Világos",
         "dark": "Sötét"
+    },
+    "errors": {
+        "invalidImageType": "Csak PNG, JPG, GIF vagy WebP tölthető fel.",
+        "imageTooLarge": "A fájl legfeljebb {{max}} MB lehet.",
+        "serverUnreachable": "A szerver nem érhető el.",
+        "unknown": "Ismeretlen hiba."
     }
 }

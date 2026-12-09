@@ -43,7 +43,9 @@ export default function PurchaseForm() {
                         {fileName} · {fileSizeKb} KB
                     </span>
                 )}
-                {problemMessage && <span className="text-error">{problemMessage}</span>}
+                {problemMessage && (
+                    <span className="text-error">{t(problemMessage, { max: MAX_IMAGE_MB })}</span>
+                )}
                 <span className="hint">{t("purchase.hint", { max: MAX_IMAGE_MB })}</span>
 
                 <span className="hint purchase-form__preview-label">{t("purchase.previewLabel")}</span>
@@ -99,7 +101,9 @@ export default function PurchaseForm() {
                     </span>
                 </label>
 
-                {errorMessage && <span className="text-error">{errorMessage}</span>}
+                {errorMessage && (
+                    <span className="text-error">{t(errorMessage)}</span>
+                )}
                 <button className="btn btn-filled btn-lg" disabled={!canSubmit} onClick={() => purchase.confirm()}>
                     {paying ? t("purchase.redirecting") : t("purchase.buy", { total: totalText })}
                 </button>

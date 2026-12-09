@@ -1,7 +1,7 @@
 import { Controller, locator } from "ctrl-state";
 import { CheckoutResult, PurchaseState } from "./purchase.state";
 import { RegionStatus, type RegionModel } from "../../models/region.model";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_MB } from "../../utils/constants";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "../../utils/constants";
 import { BoardController } from "../board/board.controller";
 
 export class PurchaseController extends Controller<PurchaseState> {
@@ -128,17 +128,17 @@ export class PurchaseController extends Controller<PurchaseState> {
 
     private validateImageFile(file: Pick<File, "type" | "size">): string | null {
         if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-            return "Csak PNG, JPG, GIF vagy WebP tölthető fel.";
+            return "errors.invalidImageType";
         }
         if (file.size > MAX_IMAGE_BYTES) {
-            return `A fájl legfeljebb ${MAX_IMAGE_MB} MB lehet.`;
+            return "errors.imageTooLarge";
         }
         return null;
     }
 
     private toErrorMessage(error: unknown): string {
-        if (error instanceof TypeError) return "A szerver nem érhető el.";
-        return "Ismeretlen hiba.";
+        if (error instanceof TypeError) return "errors.serverUnreachable";
+        return "errors.unknown";
     }
 
     private onPageShow = (e: PageTransitionEvent) => {
