@@ -76,5 +76,13 @@
         "imageTooLarge": "Le fichier ne doit pas dépasser {{max}} Mo.",
         "serverUnreachable": "Le serveur est inaccessible.",
         "unknown": "Erreur inconnue."
+    },
+    "dialog": {
+        "success": "Succès",
+        "warning": "Attention",
+        "error": "Erreur",
+        "info": "Information",
+        "ok": "OK",
+        "cancel": "Annuler"
     }
 }

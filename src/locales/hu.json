@@ -76,5 +76,13 @@
         "imageTooLarge": "A fájl legfeljebb {{max}} MB lehet.",
         "serverUnreachable": "A szerver nem érhető el.",
         "unknown": "Ismeretlen hiba."
+    },
+    "dialog": {
+        "success": "Siker",
+        "warning": "Figyelem",
+        "error": "Hiba",
+        "info": "Információ",
+        "ok": "OK",
+        "cancel": "Mégse"
     }
 }
