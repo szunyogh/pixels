@@ -1,21 +1,40 @@
-export const CELL = 6;
-export const PAD = 5;
+export const CELL = 5;
+export const PAD = 12;
+
+const BODY = 1;
+const DIM = 2;
+const MID = 3;
+const HOT = 4;
+const FAINT = 5;
+
+const DRIFT = 0.35;
+
+const WIND_X = 0.88;
+const WIND_Y = -0.48;
+const ERODE_MAX = 4.5;
+const REACH_MAX = PAD - 1;
 
 export interface PixelShape {
     cols: number;
     rows: number;
-    present: Uint8Array;
-    edge: Uint8Array;
-    fine: Uint8Array;
-    order: Float32Array;
+    slab: Uint8Array;
+    tone: Uint8Array;
+    inset: Uint8Array;
+    t0: Float32Array;
+    ox: Int8Array;
+    oy: Int8Array;
+    jx: Int8Array;
+    jy: Int8Array;
 }
 
 export interface PixelPaths {
     cols: number;
     rows: number;
-    shadow: string;
-    fill: string;
-    edge: string;
+    body: string;
+    dim: string;
+    mid: string;
+    faint: string;
+    hot: string;
 }
 
 function hash(x: number, y: number, seed: number): number {
@@ -25,14 +44,19 @@ function hash(x: number, y: number, seed: number): number {
     return (h >>> 0) / 4294967296;
 }
 
-interface CrumbleZone {
-    cx: number;
-    cy: number;
-    rx: number;
-    ry: number;
-    nx: number;
-    ny: number;
-    strength: number;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+
+function noise2(x: number, y: number, seed: number): number {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = smooth(x - ix);
+    const fy = smooth(y - iy);
+    const a = hash(ix, iy, seed);
+    const b = hash(ix + 1, iy, seed);
+    const c = hash(ix, iy + 1, seed);
+    const d = hash(ix + 1, iy + 1, seed);
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
 }
 
 export function buildShape(width: number, height: number, seed: number): PixelShape {
@@ -43,278 +67,174 @@ export function buildShape(width: number, height: number, seed: number): PixelSh
     const x1 = cols - 1 - PAD;
     const y0 = PAD;
     const y1 = rows - 1 - PAD;
-    const innerW = x1 - x0;
-    const innerH = y1 - y0;
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    const hw = (x1 - x0) / 2;
+    const hh = (y1 - y0) / 2;
+    const span = hw * Math.abs(WIND_X) + hh * Math.abs(WIND_Y);
 
     const size = cols * rows;
-    const present = new Uint8Array(size);
-    const edge = new Uint8Array(size);
-    const fine = new Uint8Array(size);
-    const order = new Float32Array(size);
+    const slab = new Uint8Array(size);
+    const tone = new Uint8Array(size);
+    const inset = new Uint8Array(size);
+    const t0 = new Float32Array(size);
+    const ox = new Int8Array(size);
+    const oy = new Int8Array(size);
+    const jx = new Int8Array(size);
+    const jy = new Int8Array(size);
 
-    const strengths = [1.42, 0.54, 0.92, 1.32, 0.5, 0.84, 1.24, 0.58, 0.96, 0.62];
-    const shift = Math.floor(hash(1, 2, seed) * strengths.length);
-    const sAt = (idx: number) => strengths[(idx + shift) % strengths.length];
-
-    const rawZones: Array<{ cx: number; cy: number; nx: number; ny: number; strength: number }> = [
-        {
-            cx: x0 + Math.round(innerW * (0.03 + hash(1, 1, seed) * 0.1)),
-            cy: y1,
-            nx: -0.45,
-            ny: 1,
-            strength: sAt(0),
-        },
-        {
-            cx: x0 + Math.round(innerW * (0.28 + hash(2, 1, seed) * 0.16)),
-            cy: y1,
-            nx: -0.1,
-            ny: 1,
-            strength: sAt(1),
-        },
-        {
-            cx: x0 + Math.round(innerW * (0.58 + hash(3, 1, seed) * 0.18)),
-            cy: y1,
-            nx: 0.15,
-            ny: 1,
-            strength: sAt(2),
-        },
-        {
-            cx: x1 - Math.round(innerW * (0.02 + hash(4, 1, seed) * 0.08)),
-            cy: y1,
-            nx: 0.5,
-            ny: 1,
-            strength: sAt(3),
-        },
-        {
-            cx: x1,
-            cy: y0 + Math.round(innerH * (0.52 + hash(5, 1, seed) * 0.22)),
-            nx: 1,
-            ny: 0.2,
-            strength: sAt(4),
-        },
-        {
-            cx: x1 - Math.round(innerW * (0.03 + hash(6, 1, seed) * 0.1)),
-            cy: y0,
-            nx: 0.45,
-            ny: -1,
-            strength: sAt(5),
-        },
-        {
-            cx: x0 + Math.round(innerW * (0.56 + hash(7, 1, seed) * 0.18)),
-            cy: y0,
-            nx: 0.1,
-            ny: -1,
-            strength: sAt(6),
-        },
-        {
-            cx: x0 + Math.round(innerW * (0.24 + hash(8, 1, seed) * 0.18)),
-            cy: y0,
-            nx: -0.15,
-            ny: -1,
-            strength: sAt(7),
-        },
-        {
-            cx: x0,
-            cy: y0 + Math.round(innerH * (0.14 + hash(9, 1, seed) * 0.2)),
-            nx: -1,
-            ny: -0.3,
-            strength: sAt(8),
-        },
-        {
-            cx: x0,
-            cy: y0 + Math.round(innerH * (0.48 + hash(10, 1, seed) * 0.24)),
-            nx: -1,
-            ny: 0.15,
-            strength: sAt(9),
-        },
-    ];
-
-    const zones: CrumbleZone[] = rawZones.map((z) => ({
-        ...z,
-        rx: 2.5 + z.strength * 6.2,
-        ry: 2.0 + z.strength * 3.7,
-    }));
-
-    const cxMid = (x0 + x1) / 2;
-    const cyMid = (y0 + y1) / 2;
-    const maxDist = Math.hypot(innerW / 2, innerH / 2) || 1;
-
-    for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-            const dx = Math.min(x - x0, x1 - x);
-            const dy = Math.min(y - y0, y1 - y);
-
-            if (dx + dy <= 1) continue;
-
-            const depth = Math.min(dx, dy);
-            const r = hash(x, y, seed);
-
-            let crumble = 0;
-            for (const z of zones) {
-                const d = Math.hypot((x - z.cx) / z.rx, (y - z.cy) / z.ry);
-                if (d < 1) {
-                    crumble = Math.max(crumble, (1 - d) * z.strength);
-                }
-            }
-
-            if (crumble > 0 && depth < 5) {
-                const depthFactor =
-                    depth === 0
-                        ? 1.55
-                        : depth === 1
-                            ? 1.05
-                            : depth === 2
-                                ? 0.65
-                                : depth === 3
-                                    ? 0.36
-                                    : 0.16;
-                if (r < crumble * depthFactor) continue;
+    for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+            const inside = x >= x0 && x <= x1 && y >= y0 && y <= y1;
+            if (inside) {
+                const dx = Math.min(x - x0, x1 - x);
+                const dy = Math.min(y - y0, y1 - y);
+                if (dx + dy <= 1) continue;
             }
 
             const i = y * cols + x;
-            present[i] = 1;
+            const r1 = hash(x, y, seed + 11);
+            const r2 = hash(x, y, seed + 29);
+            const r3 = hash(x, y, seed + 53);
+            const r4 = hash(x, y, seed + 71);
 
-            const isOuterPerimeter = depth === 0 || (dx === 1 && dy === 1);
-            if (
-                isOuterPerimeter ||
-                (crumble > 0.3 && depth <= 2 && hash(x, y, seed + 31) < 0.32)
-            ) {
-                edge[i] = 1;
-            }
+            const e = ((x - cx) / hw) * WIND_X + ((y - cy) / hh) * WIND_Y;
+            const wf = 0.3 + 0.7 * smooth(clamp01((e + 1) / 2));
 
-            const radial = Math.hypot(x - cxMid, y - cyMid) / maxDist;
-            order[i] = Math.min(0.68, radial * 0.45 + hash(x, y, seed + 7919) * 0.23);
-        }
-    }
+            const u = x * WIND_X + y * WIND_Y;
+            const v = -x * WIND_Y + y * WIND_X;
+            const streak = noise2(u / 10, v / 2.4, seed + 5);
+            const clump = noise2(x / 2.4, y / 2.4, seed + 97);
 
-    const isDebrisOccupied = (x: number, y: number) =>
-        x >= 0 && y >= 0 && x < cols && y < rows && present[y * cols + x] === 1;
+            const pa = ((x - cx) * WIND_X + (y - cy) * WIND_Y) / span;
+            t0[i] = 0.03 + clamp01((pa + 1) / 2) * 0.45 + r3 * 0.2;
 
-    const placeDebris = (px: number, py: number, isEdge: boolean, animOrder: number) => {
-        if (px < 0 || py < 0 || px >= cols || py >= rows) return;
-        if (px >= x0 && px <= x1 && py >= y0 && py <= y1) return;
+            if (inside) {
+                slab[i] = 1;
+                const dIn = Math.min(x - x0, x1 - x, y - y0, y1 - y);
+                const depth = ERODE_MAX * wf * (0.2 + 1.2 * streak);
 
-        const idx = py * cols + px;
-        if (present[idx]) return;
+                if (depth < 1 || dIn >= depth) {
+                    tone[i] = BODY;
+                    continue;
+                }
 
-        let neighbors = 0;
-        if (isDebrisOccupied(px - 1, py)) neighbors++;
-        if (isDebrisOccupied(px + 1, py)) neighbors++;
-        if (isDebrisOccupied(px, py - 1)) neighbors++;
-        if (isDebrisOccupied(px, py + 1)) neighbors++;
-        if (neighbors >= 2 && hash(px, py, seed + 404) < 0.82) return;
-
-        present[idx] = 1;
-        edge[idx] = isEdge ? 1 : 0;
-
-        const outDist = Math.max(
-            Math.max(x0 - px, px - x1, 0),
-            Math.max(y0 - py, py - y1, 0),
-        );
-        if (outDist >= 3 || (outDist === 2 && hash(px, py, seed + 505) < 0.38)) {
-            fine[idx] = 1;
-        }
-
-        order[idx] = animOrder;
-    };
-
-    zones.forEach((z, zi) => {
-        const count = Math.round(8 + z.strength * 30);
-        const maxReach = Math.min(PAD - 0.2, 1.4 + z.strength * 2.5);
-
-        for (let k = 0; k < count * 2; k++) {
-            const s = seed + zi * 257 + k * 19;
-
-            const dist = 0.7 + Math.pow(hash(k, 1, s), 1.3) * maxReach;
-            const along = (hash(k, 2, s) - 0.5) * (z.rx * 1.55);
-
-            const px = Math.round(z.cx + z.nx * dist - z.ny * along);
-            const py = Math.round(z.cy + z.ny * dist + z.nx * along);
-
-            const isEdge = hash(k, 4, s) < 0.6;
-            const animOrder = Math.min(0.96, 0.42 + (dist / PAD) * 0.45 + hash(k, 6, s) * 0.12);
-
-            placeDebris(px, py, isEdge, animOrder);
-        }
-    });
-
-    for (let k = 0; k < 18; k++) {
-        const s = seed + 9001 + k * 37;
-        const side = k % 4;
-        const offset = 1 + (hash(k, 2, s) < 0.35 ? 1 : 0);
-        let px = x0;
-        let py = y0;
-
-        if (side === 0) {
-            px = x0 + Math.round(hash(k, 1, s) * innerW);
-            py = y0 - offset;
-        } else if (side === 1) {
-            px = x0 + Math.round(hash(k, 1, s) * innerW);
-            py = y1 + offset;
-        } else if (side === 2) {
-            px = x0 - offset;
-            py = y0 + Math.round(hash(k, 1, s) * innerH);
-        } else {
-            px = x1 + offset;
-            py = y0 + Math.round(hash(k, 1, s) * innerH);
-        }
-
-        placeDebris(px, py, hash(k, 3, s) < 0.68, 0.5 + hash(k, 4, s) * 0.45);
-    }
-
-    return { cols, rows, present, edge, fine, order };
-}
-
-function maskToPath(
-    mask: Uint8Array,
-    fine: Uint8Array,
-    cols: number,
-    rows: number,
-    dx = 0,
-    dy = 0,
-): string {
-    let d = '';
-    for (let y = 0; y < rows; y++) {
-        let x = 0;
-        while (x < cols) {
-            const idx = y * cols + x;
-            if (!mask[idx]) {
-                x++;
+                const q = dIn / depth;
+                const p = clamp01(q * q * 0.4 + q * 0.6 + (clump - 0.5) * 0.6 * (1 - q));
+                if (r1 < p) {
+                    tone[i] = q < 0.5 && r2 < 0.35 ? DIM : BODY;
+                    inset[i] = q < 0.6 && r3 < 0.5 ? 1 : 0;
+                } else if (r2 < 0.28 * wf) {
+                    tone[i] = r3 < 0.35 ? HOT : MID;
+                    inset[i] = 1;
+                } else {
+                    tone[i] = 0;
+                }
+                if (inset[i]) {
+                    jx[i] = Math.round((r4 - 0.5) * 2 * inset[i]);
+                    jy[i] = Math.round((hash(x, y, seed + 83) - 0.5) * 2 * inset[i]);
+                }
                 continue;
             }
-            if (fine[idx]) {
-                d += `M${(x + dx) * CELL + 1} ${(y + dy) * CELL + 1}h4v4h-4z`;
-                x++;
-                continue;
+
+            const dxo = Math.max(x0 - x, 0, x - x1);
+            const dyo = Math.max(y0 - y, 0, y - y1);
+            const d = Math.hypot(dxo, dyo);
+            const reach = REACH_MAX * wf * (0.25 + 1.15 * streak);
+            if (d >= reach) continue;
+
+            const uu = d / reach;
+            const keep = Math.pow(1 - uu, 1.35) * (0.45 + 1.1 * clump);
+            if (r1 >= keep) continue;
+
+            let tn: number;
+            let ins: number;
+            if (uu < 0.28) {
+                tn = r2 < 0.7 ? BODY : DIM;
+                ins = r3 < 0.25 ? 1 : 0;
+            } else if (uu < 0.6) {
+                tn = r2 < 0.4 ? DIM : r2 < 0.85 ? MID : HOT;
+                ins = r3 < 0.45 ? 1 : 0;
+            } else {
+                tn = r2 < 0.18 ? HOT : r2 < 0.6 ? MID : FAINT;
+                ins = r3 < 0.35 ? 1 : r3 < 0.75 ? 2 : 0;
             }
-            const start = x;
-            while (x < cols && mask[y * cols + x] && !fine[y * cols + x]) x++;
-            const len = (x - start) * CELL;
-            d += `M${(start + dx) * CELL} ${(y + dy) * CELL}h${len}v${CELL}h${-len}z`;
+            tone[i] = tn;
+            inset[i] = ins;
+            if (ins) {
+                jx[i] = Math.round((r4 - 0.5) * 2 * ins);
+                jy[i] = Math.round((hash(x, y, seed + 83) - 0.5) * 2 * ins);
+            }
+
+            const L = Math.max(2, Math.round((2 + r4 * 4 + d * 0.6) * (0.4 + 0.6 * wf)));
+            ox[i] = -Math.round(WIND_X * L);
+            oy[i] = -Math.round(WIND_Y * L);
         }
     }
-    return d;
+
+    return { cols, rows, slab, tone, inset, t0, ox, oy, jx, jy };
 }
 
 export function shapeToPaths(shape: PixelShape, reveal: number): PixelPaths {
-    const { cols, rows, present, edge, fine, order } = shape;
-    const size = cols * rows;
-    const fill = new Uint8Array(size);
-    const edges = new Uint8Array(size);
-    const shadow = new Uint8Array(size);
+    const { cols, rows, slab, tone, inset, t0, ox, oy, jx, jy } = shape;
+    const out = { body: '', dim: '', mid: '', faint: '', hot: '' };
 
-    for (let i = 0; i < size; i++) {
-        if (!present[i] || order[i] >= reveal) continue;
-        if (edge[i]) edges[i] = 1;
-        else fill[i] = 1;
-        shadow[i] = 1;
+    for (let y = 0; y < rows; y++) {
+        let runStart = -1;
+        const flush = (end: number) => {
+            if (runStart < 0) return;
+            const len = (end - runStart) * CELL;
+            out.body += `M${runStart * CELL} ${y * CELL}h${len}v${CELL}h${-len}z`;
+            runStart = -1;
+        };
+
+        for (let x = 0; x < cols; x++) {
+            const i = y * cols + x;
+            const isSlab = slab[i] === 1;
+            const reached = reveal >= t0[i];
+
+            let tn: number;
+            let ins: number;
+            let px = x * CELL;
+            let py = y * CELL;
+
+            if (isSlab) {
+                tn = reached ? tone[i] : BODY;
+                ins = reached ? inset[i] : 0;
+            } else {
+                tn = reached ? tone[i] : 0;
+                ins = inset[i];
+                if (tn !== 0) {
+                    const q = Math.min(1, (reveal - t0[i]) / DRIFT);
+                    const e = 1 - Math.pow(1 - q, 3);
+                    px = Math.round((x + ox[i] * (1 - e)) * CELL);
+                    py = Math.round((y + oy[i] * (1 - e)) * CELL);
+                }
+            }
+
+            if (tn === 0) {
+                flush(x);
+                continue;
+            }
+
+            if (isSlab && tn === BODY && ins === 0) {
+                if (runStart < 0) runStart = x;
+                continue;
+            }
+            flush(x);
+
+            const s = CELL - ins * 2;
+            const cx = px + ins + jx[i];
+            const cy = py + ins + jy[i];
+            const d = `M${cx} ${cy}h${s}v${s}h${-s}z`;
+            if (tn === BODY) out.body += d;
+            else if (tn === DIM) out.dim += d;
+            else if (tn === MID) out.mid += d;
+            else if (tn === HOT) out.hot += d;
+            else out.faint += d;
+        }
+        flush(cols);
     }
 
-    return {
-        cols,
-        rows,
-        shadow: maskToPath(shadow, fine, cols, rows, 1, 1),
-        fill: maskToPath(fill, fine, cols, rows),
-        edge: maskToPath(edges, fine, cols, rows),
-    };
+    return { cols, rows, ...out };
 }

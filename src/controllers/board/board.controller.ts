@@ -163,7 +163,6 @@ export class BoardController extends Controller<BoardState> {
             const { zoom, sx, sy } = this.state;
             this.storage.saveView(new SavedViewModel(zoom, sx, Math.max(0, sy)));
         } catch (e) {
-            // Pl. betelt a localStorage vagy privát mód: a nézet mentése nem kritikus
             console.error("[BoardController] Failed to persist view", e);
         }
     }
@@ -211,7 +210,6 @@ export class BoardController extends Controller<BoardState> {
             this.changeState((state) => state.copyWith({ myReservation: region }));
         } catch (e) {
             console.error("[BoardController] Failed to reserve region", e);
-            // TODO: dialógus: a foglalás nem sikerült (a szerveres foglalásnál ez már valós eset lesz)
         } finally {
             this.changeState((state) => state.copyWith({ reserving: false }));
         }
@@ -226,9 +224,7 @@ export class BoardController extends Controller<BoardState> {
             await locator.get(PurchaseController).openDrawer(myReservation);
         } catch (e) {
             console.error("[BoardController] Failed to open purchase drawer", e);
-            // TODO: dialógus: a vásárlási felület nem nyitható meg
         } finally {
-            // Hiba esetén sem maradhat letiltva a tábla
             this.changeState((state) => state.copyWith({ disabled: false }));
         }
     }

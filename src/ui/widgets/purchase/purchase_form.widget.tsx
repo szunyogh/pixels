@@ -19,7 +19,6 @@ export default function PurchaseForm() {
     const previewWidth = useSelect(PurchaseController, (s) => s.previewWidth);
     const previewHeight = useSelect(PurchaseController, (s) => s.previewHeight);
     const problemMessage = useSelect(PurchaseController, (s) => s.problemMessage);
-    const errorMessage = useSelect(PurchaseController, (s) => s.errorMessage);
     const width = useSelect(PurchaseController, (s) => s.width);
     const height = useSelect(PurchaseController, (s) => s.height);
     const areaText = useSelect(PurchaseController, (s) => s.areaText);
@@ -100,10 +99,6 @@ export default function PurchaseForm() {
                         />
                     </span>
                 </label>
-
-                {errorMessage && (
-                    <span className="text-error">{t(errorMessage)}</span>
-                )}
                 <button className="btn btn-filled btn-lg" disabled={!canSubmit} onClick={() => purchase.confirm()}>
                     {paying ? t("purchase.redirecting") : t("purchase.buy", { total: totalText })}
                 </button>

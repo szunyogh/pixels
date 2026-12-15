@@ -47,8 +47,8 @@ function PixelIcon({ type }: { type: DialogType }) {
     );
 }
 
-const REVEAL_STEPS = 8;
-const REVEAL_STEP_MS = 40;
+const REVEAL_MS = 1100;
+const REVEAL_STEPS = 32;
 
 export function PixelDialog({
     open,
@@ -94,13 +94,20 @@ export function PixelDialog({
             return;
         }
         setReveal(0);
-        let step = 0;
-        const id = window.setInterval(() => {
-            step++;
-            setReveal(step / REVEAL_STEPS);
-            if (step >= REVEAL_STEPS) window.clearInterval(id);
-        }, REVEAL_STEP_MS);
-        return () => window.clearInterval(id);
+        const start = performance.now();
+        let last = -1;
+        let raf = 0;
+        const tick = (now: number) => {
+            const p = Math.min(1, (now - start) / REVEAL_MS);
+            const q = Math.round(p * REVEAL_STEPS) / REVEAL_STEPS;
+            if (q !== last) {
+                last = q;
+                setReveal(q);
+            }
+            if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(raf);
     }, [open]);
 
     useEffect(() => {
@@ -159,7 +166,7 @@ export function PixelDialog({
         >
             <div
                 ref={frameRef}
-                className={`pixel-dialog pixel-dialog--${type}${reveal >= 0.5 ? ' is-ready' : ''}`}
+                className={`pixel-dialog pixel-dialog--${type}`}
                 style={{ padding: PAD * CELL }}
                 role={role}
                 aria-modal="true"
@@ -174,9 +181,11 @@ export function PixelDialog({
                         height={paths.rows * CELL}
                         aria-hidden="true"
                     >
-                        <path className="pd-shadow" d={paths.shadow} />
-                        <path className="pd-fill" d={paths.fill} />
-                        <path className="pd-edge" d={paths.edge} />
+                        <path className="pd-body" d={paths.body} />
+                        <path className="pd-dim" d={paths.dim} />
+                        <path className="pd-faint" d={paths.faint} />
+                        <path className="pd-mid" d={paths.mid} />
+                        <path className="pd-hot" d={paths.hot} />
                     </svg>
                 )}
 

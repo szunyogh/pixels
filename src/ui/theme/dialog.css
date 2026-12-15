@@ -18,6 +18,8 @@
 .pixel-dialog {
     --dlg-accent: var(--notice-neutral-color);
     --dlg-accent-bg: var(--notice-neutral-bg);
+    --pd-surface: #1b1a21;
+    --pd-accent: #f47b7b;
 
     position: relative;
     box-sizing: border-box;
@@ -30,21 +32,25 @@
 .pixel-dialog--success {
     --dlg-accent: var(--notice-ok-icon);
     --dlg-accent-bg: var(--notice-ok-bg);
+    --pd-accent: #7fdc94;
 }
 
 .pixel-dialog--warning {
     --dlg-accent: var(--reserved);
     --dlg-accent-bg: rgba(var(--reserved-rgb), 0.14);
+    --pd-accent: #f2c46b;
 }
 
 .pixel-dialog--error {
     --dlg-accent: var(--notice-error-icon);
     --dlg-accent-bg: var(--notice-error-bg);
+    --pd-accent: #f47b7b;
 }
 
 .pixel-dialog--info {
     --dlg-accent: var(--notice-busy-icon);
     --dlg-accent-bg: var(--notice-busy-bg);
+    --pd-accent: #7fb4f5;
 }
 
 .pixel-dialog__bg {
@@ -54,18 +60,48 @@
     overflow: visible;
     pointer-events: none;
     shape-rendering: crispEdges;
+    animation: pd-bg-in 160ms ease-out both;
 }
 
-.pd-shadow {
-    fill: rgba(0, 0, 0, 0.35);
+.pd-body {
+    fill: var(--pd-surface);
 }
 
-.pd-fill {
-    fill: var(--surface);
+.pd-dim {
+    fill: color-mix(in srgb, var(--pd-accent) 18%, var(--pd-surface));
 }
 
-.pd-edge {
-    fill: var(--dlg-accent);
+.pd-mid {
+    fill: var(--pd-accent);
+    fill-opacity: 0.55;
+}
+
+.pd-faint {
+    fill: var(--pd-accent);
+    fill-opacity: 0.28;
+}
+
+.pd-hot {
+    fill: var(--pd-accent);
+    fill-opacity: 0.9;
+}
+
+@keyframes pd-bg-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .pixel-dialog__bg,
+    .pixel-dialog__content {
+        animation: none;
+    }
 }
 
 .pixel-dialog__content {
@@ -75,11 +111,7 @@
     flex-direction: column;
     gap: var(--space-4);
     padding: var(--space-5);
-    opacity: 0;
-}
-
-.pixel-dialog.is-ready .pixel-dialog__content {
-    opacity: 1;
+    animation: pd-bg-in 160ms ease-out both;
 }
 
 .pixel-dialog__header {

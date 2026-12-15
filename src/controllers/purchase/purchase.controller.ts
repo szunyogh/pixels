@@ -3,6 +3,7 @@ import { CheckoutResult, PurchaseState } from "./purchase.state";
 import { RegionStatus, type RegionModel } from "../../models/region.model";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "../../utils/constants";
 import { BoardController } from "../board/board.controller";
+import { IndicatorController } from "../indicator/indicator.controller";
 
 export class PurchaseController extends Controller<PurchaseState> {
     private _resolve: ((value: boolean) => void) | null = null;
@@ -42,13 +43,11 @@ export class PurchaseController extends Controller<PurchaseState> {
                 open: true,
                 ...this.replaceFile(null),
                 problemMessage: null,
-                errorMessage: null,
                 acceptedTerms: false,
             };
             this.changeState((state) => state.copyWith(newStateValues));
         } catch (e) {
             console.error("[PurchaseController] Failed to open drawer", e);
-            // TODO: dialógus: a vásárlási felület nem nyitható meg
             return Promise.resolve(false);
         }
 
@@ -81,7 +80,7 @@ export class PurchaseController extends Controller<PurchaseState> {
             this.changeState((state) => state.copyWith(problemValues));
         } catch (e) {
             console.error("[PurchaseController] Failed to select file", e);
-            // TODO: dialógus: a fájl feldolgozása nem sikerült
+            locator.get(IndicatorController).error('A fájl feldolgozása nem sikerült.');
         }
     }
 
@@ -98,7 +97,7 @@ export class PurchaseController extends Controller<PurchaseState> {
             const { reservation, file, canSubmit } = this.state;
             if (!canSubmit || !reservation || !file) return;
 
-            this.changeState((state) => state.copyWith({ paying: true, errorMessage: null }));
+            this.changeState((state) => state.copyWith({ paying: true }));
 
             const region = reservation.copyWith({ status: RegionStatus.Sold, imageUrl: URL.createObjectURL(file), expiresAt: null });
 
@@ -116,7 +115,8 @@ export class PurchaseController extends Controller<PurchaseState> {
             this.close(false);
         } catch (e) {
             console.error("[PurchaseController] Failed to confirm purchase", e);
-            this.changeState((state) => state.copyWith({ errorMessage: this.toErrorMessage(e), paying: false }));
+            this.changeState((state) => state.copyWith({ paying: false }));
+            locator.get(IndicatorController).error(this.toErrorMessage(e));
         }
     }
 

@@ -16,7 +16,6 @@ interface PurchaseFields {
     file: File | null;
     previewUrl: string | null;
     problemMessage: string | null;
-    errorMessage: string | null;
     acceptedTerms: boolean;
     checkoutResult: CheckoutResult | null;
 }
@@ -28,7 +27,6 @@ export class PurchaseState implements PurchaseFields {
     readonly file: File | null;
     readonly previewUrl: string | null;
     readonly problemMessage: string | null;
-    readonly errorMessage: string | null;
     readonly acceptedTerms: boolean;
     readonly checkoutResult: CheckoutResult | null;
 
@@ -39,7 +37,6 @@ export class PurchaseState implements PurchaseFields {
         this.file = fields.file;
         this.previewUrl = fields.previewUrl;
         this.problemMessage = fields.problemMessage;
-        this.errorMessage = fields.errorMessage;
         this.acceptedTerms = fields.acceptedTerms;
         this.checkoutResult = fields.checkoutResult;
     }
@@ -52,7 +49,6 @@ export class PurchaseState implements PurchaseFields {
             file: null,
             previewUrl: null,
             problemMessage: null,
-            errorMessage: null,
             acceptedTerms: false,
             checkoutResult,
         });
