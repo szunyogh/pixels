@@ -1,5 +1,5 @@
-export const CELL = 5;
-export const PAD = 12;
+export const CELL = 4;
+export const PAD = 15;
 
 const BODY = 1;
 const DIM = 2;
@@ -11,7 +11,9 @@ const DRIFT = 0.35;
 
 const WIND_X = 0.88;
 const WIND_Y = -0.48;
-const ERODE_MAX = 4.5;
+
+const ERODE_BASE = 4.5;
+const ERODE_CAP = 5;
 const REACH_MAX = PAD - 1;
 
 export interface PixelShape {
@@ -19,12 +21,12 @@ export interface PixelShape {
     rows: number;
     slab: Uint8Array;
     tone: Uint8Array;
-    inset: Uint8Array;
+    shrink: Uint8Array;
     t0: Float32Array;
     ox: Int8Array;
     oy: Int8Array;
-    jx: Int8Array;
-    jy: Int8Array;
+    jx: Uint8Array;
+    jy: Uint8Array;
 }
 
 export interface PixelPaths {
@@ -59,6 +61,12 @@ function noise2(x: number, y: number, seed: number): number {
     return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
 }
 
+interface Bite {
+    c: number;
+    half: number;
+    s: number;
+}
+
 export function buildShape(width: number, height: number, seed: number): PixelShape {
     const cols = Math.max(Math.ceil(width / CELL), PAD * 2 + 10);
     const rows = Math.max(Math.ceil(height / CELL), PAD * 2 + 10);
@@ -71,17 +79,43 @@ export function buildShape(width: number, height: number, seed: number): PixelSh
     const cy = (y0 + y1) / 2;
     const hw = (x1 - x0) / 2;
     const hh = (y1 - y0) / 2;
+    const innerW = x1 - x0;
+    const innerH = y1 - y0;
     const span = hw * Math.abs(WIND_X) + hh * Math.abs(WIND_Y);
 
     const size = cols * rows;
     const slab = new Uint8Array(size);
     const tone = new Uint8Array(size);
-    const inset = new Uint8Array(size);
+    const shrink = new Uint8Array(size);
     const t0 = new Float32Array(size);
     const ox = new Int8Array(size);
     const oy = new Int8Array(size);
-    const jx = new Int8Array(size);
-    const jy = new Int8Array(size);
+    const jx = new Uint8Array(size);
+    const jy = new Uint8Array(size);
+
+    const setSize = (i: number, x: number, y: number, s: number) => {
+        shrink[i] = s;
+        if (s > 0) {
+            jx[i] = Math.floor(hash(x, y, seed + 83) * (s + 1));
+            jy[i] = Math.floor(hash(x, y, seed + 89) * (s + 1));
+        }
+    };
+
+    const bites: Bite[][] = [[], [], [], []];
+    for (let side = 0; side < 4; side++) {
+        const horizontal = side % 2 === 0;
+        const start = horizontal ? x0 : y0;
+        const len = horizontal ? innerW : innerH;
+        const n = 2 + Math.floor(hash(side, 0, seed + 3) * 3);
+        for (let k = 0; k < n; k++) {
+            const h = side * 16 + k;
+            bites[side].push({
+                c: start + len * (0.05 + 0.9 * hash(h, 3, seed)),
+                half: 10 + hash(h, 4, seed) * 26,
+                s: 0.5 + 0.7 * hash(h, 5, seed),
+            });
+        }
+    }
 
     for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
@@ -89,7 +123,7 @@ export function buildShape(width: number, height: number, seed: number): PixelSh
             if (inside) {
                 const dx = Math.min(x - x0, x1 - x);
                 const dy = Math.min(y - y0, y1 - y);
-                if (dx + dy <= 1) continue;
+                if (dx + dy <= 2) continue;
             }
 
             const i = y * cols + x;
@@ -98,13 +132,24 @@ export function buildShape(width: number, height: number, seed: number): PixelSh
             const r3 = hash(x, y, seed + 53);
             const r4 = hash(x, y, seed + 71);
 
+            const ddx = Math.max(x0 - x, x - x1);
+            const ddy = Math.max(y0 - y, y - y1);
+            const side = ddx >= ddy ? (x < cx ? 3 : 1) : y < cy ? 0 : 2;
+            const lat = side % 2 === 0 ? x : y;
+            let b = 0;
+            for (const bt of bites[side]) {
+                const k = Math.abs(lat - bt.c) / bt.half;
+                if (k < 1) b = Math.max(b, smooth(1 - k) * bt.s);
+            }
+
             const e = ((x - cx) / hw) * WIND_X + ((y - cy) / hh) * WIND_Y;
-            const wf = 0.3 + 0.7 * smooth(clamp01((e + 1) / 2));
+            const wf = 0.4 + 0.6 * smooth(clamp01((e + 0.8) / 1.8));
+            const amp = wf * (0.7 + 0.8 * b);
 
             const u = x * WIND_X + y * WIND_Y;
             const v = -x * WIND_Y + y * WIND_X;
-            const streak = noise2(u / 10, v / 2.4, seed + 5);
-            const clump = noise2(x / 2.4, y / 2.4, seed + 97);
+            const streak = noise2(u / 9, v / 2.2, seed + 5);
+            const clump = noise2(x / 2.2, y / 2.2, seed + 97);
 
             const pa = ((x - cx) * WIND_X + (y - cy) * WIND_Y) / span;
             t0[i] = 0.03 + clamp01((pa + 1) / 2) * 0.45 + r3 * 0.2;
@@ -112,7 +157,7 @@ export function buildShape(width: number, height: number, seed: number): PixelSh
             if (inside) {
                 slab[i] = 1;
                 const dIn = Math.min(x - x0, x1 - x, y - y0, y1 - y);
-                const depth = ERODE_MAX * wf * (0.2 + 1.2 * streak);
+                const depth = Math.min(ERODE_CAP, ERODE_BASE * amp * (0.3 + 1.0 * streak));
 
                 if (depth < 1 || dIn >= depth) {
                     tone[i] = BODY;
@@ -120,19 +165,15 @@ export function buildShape(width: number, height: number, seed: number): PixelSh
                 }
 
                 const q = dIn / depth;
-                const p = clamp01(q * q * 0.4 + q * 0.6 + (clump - 0.5) * 0.6 * (1 - q));
+                const p = clamp01(q + (clump - 0.5) * 0.7 * (1 - q));
                 if (r1 < p) {
-                    tone[i] = q < 0.5 && r2 < 0.35 ? DIM : BODY;
-                    inset[i] = q < 0.6 && r3 < 0.5 ? 1 : 0;
-                } else if (r2 < 0.28 * wf) {
-                    tone[i] = r3 < 0.35 ? HOT : MID;
-                    inset[i] = 1;
+                    tone[i] = q < 0.4 && r2 < 0.3 ? DIM : BODY;
+                    setSize(i, x, y, q < 0.35 ? 2 : q < 0.7 ? (r3 < 0.6 ? 1 : 0) : 0);
+                } else if (r2 < 0.22 * wf) {
+                    tone[i] = r3 < 0.3 ? HOT : MID;
+                    setSize(i, x, y, 2);
                 } else {
                     tone[i] = 0;
-                }
-                if (inset[i]) {
-                    jx[i] = Math.round((r4 - 0.5) * 2 * inset[i]);
-                    jy[i] = Math.round((hash(x, y, seed + 83) - 0.5) * 2 * inset[i]);
                 }
                 continue;
             }
@@ -140,43 +181,42 @@ export function buildShape(width: number, height: number, seed: number): PixelSh
             const dxo = Math.max(x0 - x, 0, x - x1);
             const dyo = Math.max(y0 - y, 0, y - y1);
             const d = Math.hypot(dxo, dyo);
-            const reach = REACH_MAX * wf * (0.25 + 1.15 * streak);
+            const reach = Math.min(REACH_MAX, REACH_MAX * amp * (0.3 + 1.1 * streak));
             if (d >= reach) continue;
 
+            const border = Math.min(x, y, cols - 1 - x, rows - 1 - y);
+            const fade = clamp01(border / 4);
+
             const uu = d / reach;
-            const keep = Math.pow(1 - uu, 1.35) * (0.45 + 1.1 * clump);
+            const keep = Math.pow(1 - uu, 1.4) * (0.4 + 1.0 * clump) * fade;
             if (r1 >= keep) continue;
 
             let tn: number;
-            let ins: number;
-            if (uu < 0.28) {
-                tn = r2 < 0.7 ? BODY : DIM;
-                ins = r3 < 0.25 ? 1 : 0;
-            } else if (uu < 0.6) {
-                tn = r2 < 0.4 ? DIM : r2 < 0.85 ? MID : HOT;
-                ins = r3 < 0.45 ? 1 : 0;
+            let sh: number;
+            if (uu < 0.22) {
+                tn = r2 < 0.55 ? DIM : MID;
+                sh = r3 < 0.4 ? 2 : 1;
+            } else if (uu < 0.65) {
+                tn = r2 < 0.2 ? DIM : r2 < 0.7 ? MID : HOT;
+                sh = r3 < 0.3 ? 1 : 2;
             } else {
-                tn = r2 < 0.18 ? HOT : r2 < 0.6 ? MID : FAINT;
-                ins = r3 < 0.35 ? 1 : r3 < 0.75 ? 2 : 0;
+                tn = r2 < 0.25 ? HOT : r2 < 0.7 ? MID : FAINT;
+                sh = r3 < 0.35 ? 2 : 3;
             }
             tone[i] = tn;
-            inset[i] = ins;
-            if (ins) {
-                jx[i] = Math.round((r4 - 0.5) * 2 * ins);
-                jy[i] = Math.round((hash(x, y, seed + 83) - 0.5) * 2 * ins);
-            }
+            setSize(i, x, y, sh);
 
-            const L = Math.max(2, Math.round((2 + r4 * 4 + d * 0.6) * (0.4 + 0.6 * wf)));
+            const L = Math.max(2, Math.round((2 + r4 * 5 + d * 0.8) * (0.4 + 0.6 * wf)));
             ox[i] = -Math.round(WIND_X * L);
             oy[i] = -Math.round(WIND_Y * L);
         }
     }
 
-    return { cols, rows, slab, tone, inset, t0, ox, oy, jx, jy };
+    return { cols, rows, slab, tone, shrink, t0, ox, oy, jx, jy };
 }
 
 export function shapeToPaths(shape: PixelShape, reveal: number): PixelPaths {
-    const { cols, rows, slab, tone, inset, t0, ox, oy, jx, jy } = shape;
+    const { cols, rows, slab, tone, shrink, t0, ox, oy, jx, jy } = shape;
     const out = { body: '', dim: '', mid: '', faint: '', hot: '' };
 
     for (let y = 0; y < rows; y++) {
@@ -194,16 +234,16 @@ export function shapeToPaths(shape: PixelShape, reveal: number): PixelPaths {
             const reached = reveal >= t0[i];
 
             let tn: number;
-            let ins: number;
+            let sh: number;
             let px = x * CELL;
             let py = y * CELL;
 
             if (isSlab) {
                 tn = reached ? tone[i] : BODY;
-                ins = reached ? inset[i] : 0;
+                sh = reached ? shrink[i] : 0;
             } else {
                 tn = reached ? tone[i] : 0;
-                ins = inset[i];
+                sh = shrink[i];
                 if (tn !== 0) {
                     const q = Math.min(1, (reveal - t0[i]) / DRIFT);
                     const e = 1 - Math.pow(1 - q, 3);
@@ -217,15 +257,15 @@ export function shapeToPaths(shape: PixelShape, reveal: number): PixelPaths {
                 continue;
             }
 
-            if (isSlab && tn === BODY && ins === 0) {
+            if (isSlab && tn === BODY && sh === 0) {
                 if (runStart < 0) runStart = x;
                 continue;
             }
             flush(x);
 
-            const s = CELL - ins * 2;
-            const cx = px + ins + jx[i];
-            const cy = py + ins + jy[i];
+            const s = CELL - sh;
+            const cx = px + jx[i];
+            const cy = py + jy[i];
             const d = `M${cx} ${cy}h${s}v${s}h${-s}z`;
             if (tn === BODY) out.body += d;
             else if (tn === DIM) out.dim += d;

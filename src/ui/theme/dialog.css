@@ -1,4 +1,14 @@
 .pixel-dialog-backdrop {
+    --pd-surface: #c9c9c9;
+    --pd-scrim: rgba(12, 14, 28, 0.835);
+    --pd-ok: #34c26b;
+    --pd-warn: #f0a81c;
+    --pd-err: #ef5a5a;
+    --pd-info: #4a95f0;
+    --pd-dim-pct: 55%;
+    --pd-mid-o: 1;
+    --pd-faint-o: 0.75;
+
     position: fixed;
     inset: 0;
     z-index: var(--z-dialog, 200);
@@ -6,20 +16,39 @@
     align-items: center;
     justify-content: center;
     padding: var(--space-4);
-    background-color: rgba(0, 0, 0, 0.55);
-    background-image: conic-gradient(rgba(0, 0, 0, 0.18) 25%,
-            transparent 0 50%,
-            rgba(0, 0, 0, 0.18) 0 75%,
-            transparent 0);
-    background-size: 4px 4px;
-    image-rendering: pixelated;
+    background-color: var(--pd-scrim);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .pixel-dialog-backdrop {
+        --pd-surface: #1b1a21;
+        --pd-scrim: rgba(0, 0, 0, 0.5);
+        --pd-ok: #7fdc94;
+        --pd-warn: #f2c46b;
+        --pd-err: #f47b7b;
+        --pd-info: #7fb4f5;
+        --pd-dim-pct: 28%;
+        --pd-mid-o: 0.7;
+        --pd-faint-o: 0.35;
+    }
+}
+
+:root[data-theme="dark"] .pixel-dialog-backdrop {
+    --pd-surface: #1b1a21;
+    --pd-scrim: rgba(0, 0, 0, 0.5);
+    --pd-ok: #7fdc94;
+    --pd-warn: #f2c46b;
+    --pd-err: #f47b7b;
+    --pd-info: #7fb4f5;
+    --pd-dim-pct: 28%;
+    --pd-mid-o: 0.7;
+    --pd-faint-o: 0.35;
 }
 
 .pixel-dialog {
     --dlg-accent: var(--notice-neutral-color);
     --dlg-accent-bg: var(--notice-neutral-bg);
-    --pd-surface: #1b1a21;
-    --pd-accent: #f47b7b;
+    --pd-accent: var(--pd-err);
 
     position: relative;
     box-sizing: border-box;
@@ -32,25 +61,25 @@
 .pixel-dialog--success {
     --dlg-accent: var(--notice-ok-icon);
     --dlg-accent-bg: var(--notice-ok-bg);
-    --pd-accent: #7fdc94;
+    --pd-accent: var(--pd-ok);
 }
 
 .pixel-dialog--warning {
     --dlg-accent: var(--reserved);
     --dlg-accent-bg: rgba(var(--reserved-rgb), 0.14);
-    --pd-accent: #f2c46b;
+    --pd-accent: var(--pd-warn);
 }
 
 .pixel-dialog--error {
     --dlg-accent: var(--notice-error-icon);
     --dlg-accent-bg: var(--notice-error-bg);
-    --pd-accent: #f47b7b;
+    --pd-accent: var(--pd-err);
 }
 
 .pixel-dialog--info {
     --dlg-accent: var(--notice-busy-icon);
     --dlg-accent-bg: var(--notice-busy-bg);
-    --pd-accent: #7fb4f5;
+    --pd-accent: var(--pd-info);
 }
 
 .pixel-dialog__bg {
@@ -68,22 +97,21 @@
 }
 
 .pd-dim {
-    fill: color-mix(in srgb, var(--pd-accent) 18%, var(--pd-surface));
+    fill: color-mix(in srgb, var(--pd-accent) var(--pd-dim-pct), var(--pd-surface));
 }
 
 .pd-mid {
     fill: var(--pd-accent);
-    fill-opacity: 0.55;
+    fill-opacity: var(--pd-mid-o);
 }
 
 .pd-faint {
     fill: var(--pd-accent);
-    fill-opacity: 0.28;
+    fill-opacity: var(--pd-faint-o);
 }
 
 .pd-hot {
     fill: var(--pd-accent);
-    fill-opacity: 0.9;
 }
 
 @keyframes pd-bg-in {
