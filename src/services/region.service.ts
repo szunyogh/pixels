@@ -1,10 +1,20 @@
-import { locator } from "ctrl-state";
-import { ApiClient } from "./api/api";
+import { Provider, Ref } from "ctrl-state";
+import { apiClientProvider } from "./api/api";
 import { RegionModel } from "../models/region.model";
 import { RectModel } from "../models/rect.model";
 
+export const regionService = new Provider((ref) => new RegionService(ref));
+
 export class RegionService {
-    private api = locator.get(ApiClient);
+    private readonly ref: Ref;
+
+    constructor(ref: Ref) {
+        this.ref = ref;
+    }
+
+    private get api() {
+        return this.ref.read(apiClientProvider);
+    }
 
     async getRegions(): Promise<RegionModel[]> {
         try {

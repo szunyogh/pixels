@@ -1,131 +1,162 @@
-import { useEffect, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { useRead, useSelect } from "ctrl-state";
-import { BoardController } from "../../controllers/board/board.controller";
+import { createRef, useEffect, useLayoutEffect, type PointerEvent as ReactPointerEvent } from "react";
+import { ConsumerComponent, ConsumerStatefulComponent, StatelessComponent, type ComponentRef } from "ctrl-state";
+import { boardController } from "../../controllers/board/board.controller";
+import { settingController } from "../../controllers/setting/setting.controller";
+import { cssVars } from "../theme/css_vars";
 import { DrawBoard } from "../widgets/board/draw_board.widget";
 import RegionImages from "../widgets/board/region_images.widget";
 import SelectionBox from "../widgets/board/selection_box.widget";
-import Minimap from "../widgets/minimap.widget";
 import ZoomControls from "../widgets/board/zoom_controls.widget";
 import Footer from "../widgets/footer.widget";
 import Header from "../widgets/header.widget";
+import Minimap from "../widgets/minimap.widget";
 import PurchaseDrawer from "../widgets/purchase/purchase_drawer.widget";
-import { cssVars } from "../theme/css_vars";
 import "../theme/board.page.css";
-import { SettingController } from "../../controllers/setting/setting.controller";
 
-
-export default function BoardPage() {
-    const settings = useRead(SettingController);
-
-    useEffect(() => settings.attach(), [settings]);
-
-    return (
-        <div className="board-page">
-            <Header />
-
-            <div className="board-page__main">
-                <_BoardPage />
+export default class BoardPage extends StatelessComponent {
+    override build() {
+        return (
+            <div className="board-page">
+                <Header />
+                <div className="board-page__main">
+                    <div className="board-viewport">
+                        <BoardSurface />
+                        <Minimap />
+                        <ZoomControls />
+                        <PurchaseDrawer />
+                    </div>
+                </div>
+                <Footer />
             </div>
-            <Footer />
-        </div>
-    );
+        );
+    }
 }
 
+type CanvasPointerEvent = ReactPointerEvent<HTMLCanvasElement>;
 
+class BoardSurface extends ConsumerStatefulComponent {
+    private readonly scrollerRef = createRef<HTMLDivElement>();
+    private readonly canvasRef = createRef<HTMLCanvasElement>();
+    private activePointerId: number | null = null;
 
-function _BoardPage() {
-    const board = useRead(BoardController);
-    const regions = useSelect(BoardController, (s) => s.regions);
-    const sel = useSelect(BoardController, (s) => s.sel);
-    const selValid = useSelect(BoardController, (s) => s.selValid);
-    const disabled = useSelect(BoardController, (s) => s.disabled);
-    const panning = useSelect(BoardController, (s) => s.panning);
-    const zoom = useSelect(BoardController, (s) => s.zoom);
-    const contentSize = useSelect(BoardController, (s) => s.contentSize);
-    const canvasW = useSelect(BoardController, (s) => s.viewWidth);
-    const canvasH = useSelect(BoardController, (s) => s.viewHeight);
-    const viewW = useSelect(BoardController, (s) => s.viewW);
-    const viewH = useSelect(BoardController, (s) => s.viewH);
-    const sx = useSelect(BoardController, (s) => s.sx);
-    const sy = useSelect(BoardController, (s) => s.sy);
+    private get board() {
+        return this.ref.read(boardController);
+    }
 
-    const scrollerRef = useRef<HTMLDivElement>(null);
-    const canvasRef = useRef<HTMLCanvasElement>(null);
+    override postFrameCallback() {
+        const scroller = this.scrollerRef.current;
+        if (scroller) this.board.attach(scroller);
+    }
 
-    useLayoutEffect(() => board.attach(scrollerRef.current!), [board]);
-    useLayoutEffect(() => board.applyPendingScroll(), [board, zoom]);
+    private readonly onScroll = () => this.board.syncView();
 
-    const theme = useSelect(SettingController, (s) => s.theme);
+    private readonly onPointerDown = (event: CanvasPointerEvent) => {
+        if (this.activePointerId !== null) return;
 
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
+        const board = this.board;
+        const { disabled, panning } = board.state;
+        if (disabled || (event.pointerType === "touch" && panning)) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
 
-        const dpr = window.devicePixelRatio || 1;
-        const bw = Math.round(canvasW * dpr);
-        const bh = Math.round(canvasH * dpr);
-        if (canvas.width !== bw || canvas.height !== bh) {
-            canvas.width = bw;
-            canvas.height = bh;
-        }
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        DrawBoard(ctx, { width: canvasW, height: canvasH, sx, sy, zoom, viewW, viewH, regions });
-    }, [canvasW, canvasH, sx, sy, zoom, viewW, viewH, regions, theme]);
-
-    const onPointerDown = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-        if (disabled) return;
-        if (e.pointerType === "touch" && panning) return;
-        if (e.pointerType === "mouse" && e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        board.beginSelection(e.clientX, e.clientY);
+        event.currentTarget.setPointerCapture(event.pointerId);
+        this.activePointerId = event.pointerId;
+        board.beginSelection(event.clientX, event.clientY);
     };
 
-    const onPointerMove = (e: ReactPointerEvent<HTMLCanvasElement>) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) board.updateSelection(e.clientX, e.clientY);
+    private readonly onPointerMove = (event: CanvasPointerEvent) => {
+        if (event.pointerId !== this.activePointerId) return;
+        this.board.updateSelection(event.clientX, event.clientY);
     };
 
-    const onPointerEnd = () => board.endSelection();
+    private readonly onPointerUp = (event: CanvasPointerEvent) => {
+        if (event.pointerId !== this.activePointerId) return;
+        this.activePointerId = null;
+        this.board.endSelection();
+    };
 
-    const canvasClass = [
-        "board-canvas",
-        disabled && "board-canvas--disabled",
-        panning && "board-canvas--panning",
-    ]
-        .filter(Boolean)
-        .join(" ");
+    private readonly onPointerCancel = (event: CanvasPointerEvent) => {
+        if (event.pointerId !== this.activePointerId) return;
+        this.activePointerId = null;
+        this.board.clearSelection();
+    };
 
-    return (
-        <div className="board-viewport">
-            <div ref={scrollerRef} className="board-scroller" onScroll={() => board.syncView()}>
+    override consume(ref: ComponentRef) {
+        const regions = ref.watch(boardController.select((s) => s.regions));
+        const disabled = ref.watch(boardController.select((s) => s.disabled));
+        const panning = ref.watch(boardController.select((s) => s.panning));
+        const zoom = ref.watch(boardController.select((s) => s.zoom));
+        const contentSize = ref.watch(boardController.select((s) => s.contentSize));
+        const width = ref.watch(boardController.select((s) => s.viewWidth));
+        const height = ref.watch(boardController.select((s) => s.viewHeight));
+        const viewW = ref.watch(boardController.select((s) => s.viewW));
+        const viewH = ref.watch(boardController.select((s) => s.viewH));
+        const sx = ref.watch(boardController.select((s) => s.sx));
+        const sy = ref.watch(boardController.select((s) => s.sy));
+        const theme = ref.watch(settingController.select((s) => s.theme));
+
+        useLayoutEffect(() => {
+            this.board.applyPendingScroll();
+        }, [zoom]);
+
+        useEffect(() => {
+            const canvas = this.canvasRef.current;
+            if (!canvas || width <= 0 || height <= 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const pixelWidth = Math.round(width * dpr);
+            const pixelHeight = Math.round(height * dpr);
+            if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+            if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+
+            const ctx = canvas.getContext("2d");
+            if (!ctx) return;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            DrawBoard(ctx, { width, height, sx, sy, zoom, viewW, viewH, regions });
+        }, [width, height, sx, sy, zoom, viewW, viewH, regions, theme]);
+
+        const canvasClass = [
+            "board-canvas",
+            disabled && "board-canvas--disabled",
+            panning && "board-canvas--panning",
+        ].filter(Boolean).join(" ");
+
+        return (
+            <div ref={this.scrollerRef} className="board-scroller" onScroll={this.onScroll}>
                 <div style={{ width: contentSize, height: contentSize }}>
-                    <div className="board-sticky" style={{ width: canvasW, height: canvasH }}>
+                    <div className="board-sticky" style={{ width, height }}>
                         <canvas
-                            ref={canvasRef}
+                            ref={this.canvasRef}
                             className={canvasClass}
-                            onPointerDown={onPointerDown}
-                            onPointerMove={onPointerMove}
-                            onPointerUp={onPointerEnd}
-                            onPointerCancel={onPointerEnd}
-                            style={{ width: canvasW, height: canvasH }}
+                            style={{ width, height }}
+                            onPointerDown={this.onPointerDown}
+                            onPointerMove={this.onPointerMove}
+                            onPointerUp={this.onPointerUp}
+                            onPointerCancel={this.onPointerCancel}
+                            onLostPointerCapture={this.onPointerCancel}
                         />
                         <div
                             className="board-layer"
                             style={{ width: viewW, height: viewH, ...cssVars({ "--zoom": zoom }) }}
                         >
                             <RegionImages regions={regions} sx={sx} sy={sy} vw={viewW} vh={viewH} />
-                            {sel && <SelectionBox sel={sel} ok={selValid} sx={sx} sy={sy} zoom={zoom} />}
+                            <SelectionOverlay sx={sx} sy={sy} zoom={zoom} />
                         </div>
                     </div>
                 </div>
             </div>
+        );
+    }
+}
 
-            <Minimap />
-            <ZoomControls />
+type SelectionOverlayProps = { sx: number; sy: number; zoom: number };
 
-            <PurchaseDrawer />
-        </div>
-    );
+class SelectionOverlay extends ConsumerComponent<SelectionOverlayProps> {
+    override consume(ref: ComponentRef) {
+        const sel = ref.watch(boardController.select((s) => s.sel));
+        const ok = ref.watch(boardController.select((s) => s.selValid));
+        if (!sel) return null;
+
+        const { sx, sy, zoom } = this.props;
+        return <SelectionBox sel={sel} ok={ok} sx={sx} sy={sy} zoom={zoom} />;
+    }
 }

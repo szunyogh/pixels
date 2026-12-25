@@ -1,49 +1,52 @@
-import { Controller, locator } from "ctrl-state";
+import { StateNotifierProvider } from "ctrl-state"; //[span_0](start_span)[span_0](end_span)[span_1](start_span)[span_1](end_span)
 import { GRID, RESERVATION_TTL_MS } from "../../utils/constants";
 import { Geometry } from "../../utils/geometry";
 import { Viewport } from "../../utils/viewport";
 import { PointModel } from "../../models/point.model";
 import { RegionModel } from "../../models/region.model";
 import { SavedViewModel } from "../../models/saved_view.model";
-import { StorageService } from "../../services/storage.service";
 import { BoardState } from "./board.state";
-import { PurchaseController } from "../purchase/purchase.controller";
 import type { RectModel } from "../../models/rect.model";
+import { BaseController } from "../base";
+import { storageService } from "../../services/storage.service";
+import { purchaseController } from "../purchase/purchase.controller";
 
 const WHEEL_ZOOM_SPEED = 0.005;
 
+export const boardController = new StateNotifierProvider(() => new BoardController(), { autoDispose: true }); //[span_2](start_span)[span_2](end_span)
 
-export class BoardController extends Controller<BoardState> {
-    protected keepAlive = true;
-
-    private storage = locator.get(StorageService);
-
+class BoardController extends BaseController<BoardState> {
     private scroller: HTMLDivElement | null = null;
-
+    private resizeObserver: ResizeObserver | null = null;
     private pendingScroll: { x: number; y: number } | null = null;
+
+    private get storage() {
+        return this.ref.read(storageService);
+    }
 
     constructor() {
         super(BoardController.initialState());
     }
 
-    private static loadSavedView() {
+    init() {
         try {
-            return locator.get(StorageService).loadView();
+            const saved = this.storage.loadView();
+            if (!saved) return;
+
+            const requestedZoom = Geometry.clamp(saved.zoom, Viewport.MIN_ZOOM_FLOOR, Viewport.MAX_ZOOM);
+            this.changeState((state) => state.copyWith({ requestedZoom }));
         } catch (e) {
             console.error("[BoardController] Failed to load saved view", e);
-            return null;
         }
+    }
+
+    dispose() {
+        this.detachScroller();
     }
 
     private static initialState(): BoardState {
         const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-        const saved = BoardController.loadSavedView();
-
-        return BoardState.create({
-            coarse,
-            panning: coarse,
-            requestedZoom: Geometry.clamp(saved?.zoom ?? 1, Viewport.MIN_ZOOM_FLOOR, Viewport.MAX_ZOOM),
-        });
+        return BoardState.create({ coarse, panning: coarse });
     }
 
     setRegions(regions: RegionModel[]) {
@@ -58,7 +61,8 @@ export class BoardController extends Controller<BoardState> {
         this.changeState((state) => state.copyWith({ panning: !state.panning }));
     }
 
-    attach(el: HTMLDivElement): () => void {
+    attach(el: HTMLDivElement) {
+        this.detachScroller();
         this.scroller = el;
 
         try {
@@ -74,14 +78,19 @@ export class BoardController extends Controller<BoardState> {
 
         const observer = new ResizeObserver(() => this.syncView());
         observer.observe(el);
+        this.resizeObserver = observer;
         el.addEventListener("wheel", this.onWheel, { passive: false });
+    }
 
-        return () => {
-            observer.disconnect();
-            el.removeEventListener("wheel", this.onWheel);
-            this.pendingScroll = null;
+    private detachScroller() {
+        this.resizeObserver?.disconnect();
+        this.resizeObserver = null;
+
+        if (this.scroller) {
+            this.scroller.removeEventListener("wheel", this.onWheel);
             this.scroller = null;
-        };
+        }
+        this.pendingScroll = null;
     }
 
     private onWheel = (e: WheelEvent) => {
@@ -216,12 +225,12 @@ export class BoardController extends Controller<BoardState> {
     }
 
     async openDrawer() {
-        try {
-            const { myReservation, canBuy } = this.state;
-            if (!canBuy || !myReservation) return;
+        const { myReservation, canBuy } = this.state;
+        if (!canBuy || !myReservation) return;
 
+        try {
             this.changeState((state) => state.copyWith({ disabled: true }));
-            await locator.get(PurchaseController).openDrawer(myReservation);
+            await this.ref.read(purchaseController).openDrawer(myReservation);
         } catch (e) {
             console.error("[BoardController] Failed to open purchase drawer", e);
         } finally {

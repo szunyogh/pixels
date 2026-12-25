@@ -1,5 +1,8 @@
 import { HubConnection, HubConnectionBuilder } from "@microsoft/signalr";
 import { API_URL } from "./api/api";
+import { Provider } from "ctrl-state";
+
+export const boardHubService = new Provider(() => new BoardHubService());
 
 export class BoardHubService {
     private connection?: HubConnection;

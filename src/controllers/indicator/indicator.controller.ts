@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Controller } from "ctrl-state";
 import { type DialogOptions, DialogType, IndicatorState } from "./indicator.state";
+import { StateNotifier, StateNotifierProvider } from "ctrl-state";
 
 export interface ConfirmOptions {
     title?: string;
@@ -8,11 +8,10 @@ export interface ConfirmOptions {
     cancelLabel?: string;
 }
 
-export class IndicatorController extends Controller<IndicatorState> {
-    protected keepAlive = true;
-
+export const indicatorController = new StateNotifierProvider(() => new IndicatorController());
+class IndicatorController extends StateNotifier<IndicatorState> {
     private nextId = 0;
-    private resolvers = new Map<number, (confirmed: boolean) => void>();
+    private readonly resolvers = new Map<number, (confirmed: boolean) => void>();
 
     constructor() {
         super(IndicatorState.create());
@@ -22,9 +21,9 @@ export class IndicatorController extends Controller<IndicatorState> {
         return new Promise<boolean>((resolve) => {
             const id = this.nextId++;
             this.resolvers.set(id, resolve);
-            this.changeState((state) =>
-                state.copyWith({ queue: [...state.queue, { id, options }] }),
-            );
+            this.state = this.state.copyWith({
+                queue: [...this.state.queue, { id, options }],
+            });
         });
     }
 
@@ -54,6 +53,11 @@ export class IndicatorController extends Controller<IndicatorState> {
 
         this.resolvers.get(current.id)?.(confirmed);
         this.resolvers.delete(current.id);
-        this.changeState((state) => state.copyWith({ queue: state.queue.slice(1) }));
+        this.state = this.state.copyWith({ queue: this.state.queue.slice(1) });
+    }
+
+    override dispose(): void {
+        for (const resolve of this.resolvers.values()) resolve(false);
+        this.resolvers.clear();
     }
 }

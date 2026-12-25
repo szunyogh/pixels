@@ -1,15 +1,18 @@
+import { StatelessComponent } from "ctrl-state";
 import { Link } from "react-router";
 import "../theme/not_found_page.css";
 
 type PixelTone = "solid" | "primary" | "reserved" | "invalid" | "faint";
 
 interface PixelBlock {
-    x: number;
-    y: number;
-    size?: number;
-    tone?: PixelTone;
-    drift?: 1 | 2 | 3;
+    readonly x: number;
+    readonly y: number;
+    readonly size?: number;
+    readonly tone?: PixelTone;
+    readonly drift?: 1 | 2 | 3;
 }
+
+const SPARKS = [1, 2, 3, 4, 5] as const;
 
 const PIXEL_404: readonly PixelBlock[] = [
     { x: 24, y: 0 },
@@ -62,64 +65,65 @@ const PIXEL_404: readonly PixelBlock[] = [
     { x: 213, y: 62, size: 8, tone: "invalid", drift: 3 },
     { x: 204, y: 72 },
     { x: 219, y: 79, size: 5, tone: "faint", drift: 2 },
-] as const;
+];
 
-export default function NotFoundPage() {
-    return (
-        <main className="not-found-page">
-            <section className="not-found-card" aria-labelledby="not-found-title">
-                <h1 id="not-found-title" className="not-found-headline">
-                    A keresett oldal nem létezik.
-                </h1>
+export default class NotFoundPage extends StatelessComponent {
+    override build() {
+        return (
+            <main className="not-found-page">
+                <section className="not-found-card" aria-labelledby="not-found-title">
+                    <h1 id="not-found-title" className="not-found-headline">
+                        A keresett oldal nem létezik.
+                    </h1>
 
-                <div className="not-found-stage">
-                    <span className="not-found-spark not-found-spark--1" aria-hidden="true" />
-                    <span className="not-found-spark not-found-spark--2" aria-hidden="true" />
-                    <span className="not-found-spark not-found-spark--3" aria-hidden="true" />
-                    <span className="not-found-spark not-found-spark--4" aria-hidden="true" />
-                    <span className="not-found-spark not-found-spark--5" aria-hidden="true" />
+                    <NotFoundStage />
 
-                    <p className="not-found-eyebrow">ERROR</p>
+                    <p className="not-found-text">
+                        Ez a koordináta vagy útvonal üres. Lehet, hogy elgépelted a címet, vagy az
+                        oldal időközben áthelyezésre került.
+                    </p>
 
-                    <svg
-                        className="not-found-svg"
-                        viewBox="-22 -18 274 106"
-                        role="img"
-                        aria-label="404"
-                    >
-                        {PIXEL_404.map((px, i) => {
-                            const size = px.size ?? 10;
-                            const tone = px.tone ?? "solid";
-                            const driftClass = px.drift ? ` px-drift-${px.drift}` : "";
+                    <div className="not-found-actions">
+                        <Link to="/" className="btn btn-filled not-found-link">
+                            Vissza a táblához
+                        </Link>
+                    </div>
+                </section>
+            </main>
+        );
+    }
+}
 
-                            return (
-                                <rect
-                                    key={i}
-                                    x={px.x}
-                                    y={px.y}
-                                    width={size}
-                                    height={size}
-                                    rx={1.5}
-                                    className={`px-${tone}${driftClass}`}
-                                />
-                            );
-                        })}
-                    </svg>
+class NotFoundStage extends StatelessComponent {
+    override build() {
+        return (
+            <div className="not-found-stage">
+                {SPARKS.map((id) => (
+                    <span
+                        key={id}
+                        className={`not-found-spark not-found-spark--${id}`}
+                        aria-hidden="true"
+                    />
+                ))}
 
-                    <p className="not-found-sublabel">OLDAL NEM TALÁLHATÓ</p>
-                </div>
+                <p className="not-found-eyebrow">ERROR</p>
 
-                <p className="not-found-text">
-                    Ez a koordináta vagy útvonal üres. Lehet, hogy elgépelted a címet, vagy az
-                    oldal időközben áthelyezésre került.
-                </p>
+                <svg className="not-found-svg" viewBox="-22 -18 274 106" role="img" aria-label="404">
+                    {PIXEL_404.map(({ x, y, size = 10, tone = "solid", drift }) => (
+                        <rect
+                            key={`${x}:${y}`}
+                            x={x}
+                            y={y}
+                            width={size}
+                            height={size}
+                            rx={1.5}
+                            className={drift ? `px-${tone} px-drift-${drift}` : `px-${tone}`}
+                        />
+                    ))}
+                </svg>
 
-                <div className="not-found-actions">
-                    <Link to="/" className="btn btn-filled not-found-link">
-                        Vissza a táblához
-                    </Link>
-                </div>
-            </section>
-        </main>
-    );
+                <p className="not-found-sublabel">OLDAL NEM TALÁLHATÓ</p>
+            </div>
+        );
+    }
 }

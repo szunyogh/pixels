@@ -1,9 +1,22 @@
+import { StatelessComponent } from "ctrl-state";
 import type { ReactNode } from "react";
 import "../theme/terms_and_conditions.css";
 
 type EntityType = "kft" | "ev";
-type Clause = string | { text: ReactNode; items?: string[] };
-type Section = { id: string; title: string; clauses: Clause[]; showProvider?: boolean };
+
+interface ClauseContent {
+    readonly text: ReactNode;
+    readonly items?: readonly string[];
+}
+
+type Clause = string | ClauseContent;
+
+interface Section {
+    readonly id: string;
+    readonly title: string;
+    readonly clauses: readonly Clause[];
+    readonly showProvider?: boolean;
+}
 
 const ENTITY_TYPE: EntityType = "kft";
 const SITE_NAME = "[Weboldal neve]";
@@ -18,14 +31,14 @@ const PROVIDER = {
     email: "[e-mail-cím]",
     host: "[a szerver üzemeltetőjének neve és elérhetősége]",
     conciliation: "[a székhely szerint illetékes békéltető testület neve és címe]",
-};
+} as const;
 
-const REG_LABEL: Record<EntityType, string> = {
+const REG_LABEL: Readonly<Record<EntityType, string>> = {
     kft: "Cégjegyzékszám",
     ev: "Egyéni vállalkozói nyilvántartási szám",
 };
 
-const PROVIDER_ROWS: [string, string][] = [
+const PROVIDER_ROWS: readonly (readonly [label: string, value: string])[] = [
     ["Szolgáltató (számlakibocsátó)", PROVIDER.name],
     ["Székhely", PROVIDER.seat],
     ["Adószám", PROVIDER.taxNumber],
@@ -35,7 +48,7 @@ const PROVIDER_ROWS: [string, string][] = [
     ["Fizetési szolgáltató", "Stripe Payments Europe, Ltd."],
 ];
 
-const SECTIONS: Section[] = [
+const SECTIONS: readonly Section[] = [
     {
         id: "altalanos",
         title: "Általános rendelkezések",
@@ -155,87 +168,127 @@ const SECTIONS: Section[] = [
     },
 ];
 
-const normalize = (c: Clause) =>
-    typeof c === "string"
-        ? { text: c as ReactNode, items: [] as string[] }
-        : { text: c.text, items: c.items ?? [] };
+export default class TermsAndConditionsPage extends StatelessComponent {
+    override build() {
+        return (
+            <div className="tac">
+                <div className="tac__inner">
+                    <TableOfContents />
 
-export default function TermsAndConditionsPage() {
-    return (
-        <div className="tac">
-            <div className="tac__inner">
-                <details className="tac__toc" open>
-                    <summary>Tartalom</summary>
-                    <nav aria-label="Tartalomjegyzék">
-                        <ol>
-                            {SECTIONS.map((s) => (
-                                <li key={s.id}>
-                                    <a href={`#${s.id}`}>{s.title}</a>
-                                </li>
-                            ))}
-                        </ol>
-                    </nav>
-                </details>
+                    <main className="tac__main">
+                        <h1>Általános Szerződési Feltételek</h1>
+                        <p className="hint">Hatályos: {UPDATED}-től</p>
 
-                <main className="tac__main">
-                    <h1>Általános Szerződési Feltételek</h1>
-                    <p className="hint">Hatályos: {UPDATED}-től</p>
+                        <p className="notice notice--ok">
+                            A bankkártya- és fizetési adatokat kizárólag a Stripe kezeli. A Weboldal ezeket nem látja és nem tárolja.
+                        </p>
 
-                    <p className="notice notice--ok">
-                        A bankkártya- és fizetési adatokat kizárólag a Stripe kezeli. A Weboldal ezeket nem látja és nem tárolja.
-                    </p>
+                        {SECTIONS.map((section, index) => (
+                            <TermsSection key={section.id} section={section} sectionNumber={index + 1} />
+                        ))}
 
-                    {SECTIONS.map((s, i) => (
-                        <section key={s.id} id={s.id} className="tac__section" aria-labelledby={`${s.id}-h`}>
-                            <h2 id={`${s.id}-h`}>
-                                {i + 1}. {s.title}
-                            </h2>
-
-                            {s.showProvider && (
-                                <dl className="tac__provider">
-                                    {PROVIDER_ROWS.map(([label, value]) => (
-                                        <div key={label}>
-                                            <dt>{label}</dt>
-                                            <dd>{value}</dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                            )}
-
-                            {s.clauses.length > 0 && (
-                                <ol className="tac__clauses">
-                                    {s.clauses.map((clause, j) => {
-                                        const { text, items } = normalize(clause);
-                                        return (
-                                            <li key={j}>
-                                                <span className="tac__num">
-                                                    {i + 1}.{j + 1}.
-                                                </span>
-                                                <div>
-                                                    <p>{text}</p>
-                                                    {items.length > 0 && (
-                                                        <ul>
-                                                            {items.map((item) => (
-                                                                <li key={item}>{item}</li>
-                                                            ))}
-                                                        </ul>
-                                                    )}
-                                                </div>
-                                            </li>
-                                        );
-                                    })}
-                                </ol>
-                            )}
-                        </section>
-                    ))}
-
-                    <div className="tac__actions">
-                        <button type="button" className="btn btn-outlined" onClick={() => window.print()}>
-                            Nyomtatás / mentés PDF-ként
-                        </button>
-                    </div>
-                </main>
+                        <div className="tac__actions">
+                            <button type="button" className="btn btn-outlined" onClick={() => window.print()}>
+                                Nyomtatás / mentés PDF-ként
+                            </button>
+                        </div>
+                    </main>
+                </div>
             </div>
-        </div>
-    );
+        );
+    }
+}
+
+class TableOfContents extends StatelessComponent {
+    override build() {
+        return (
+            <details className="tac__toc" open>
+                <summary>Tartalom</summary>
+                <nav aria-label="Tartalomjegyzék">
+                    <ol>
+                        {SECTIONS.map(({ id, title }) => (
+                            <li key={id}>
+                                <a href={`#${id}`}>{title}</a>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+            </details>
+        );
+    }
+}
+
+class ProviderDetails extends StatelessComponent {
+    override build() {
+        return (
+            <dl className="tac__provider">
+                {PROVIDER_ROWS.map(([label, value]) => (
+                    <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                    </div>
+                ))}
+            </dl>
+        );
+    }
+}
+
+interface TermsSectionProps {
+    readonly section: Section;
+    readonly sectionNumber: number;
+}
+
+class TermsSection extends StatelessComponent<TermsSectionProps> {
+    override build() {
+        const { section, sectionNumber } = this.props;
+        const { id, title, showProvider, clauses } = section;
+        const headingId = `${id}-h`;
+
+        return (
+            <section id={id} className="tac__section" aria-labelledby={headingId}>
+                <h2 id={headingId}>
+                    {sectionNumber}. {title}
+                </h2>
+
+                {showProvider && <ProviderDetails />}
+
+                {clauses.length > 0 && (
+                    <ol className="tac__clauses">
+                        {clauses.map((clause, index) => {
+                            const number = `${sectionNumber}.${index + 1}.`;
+                            return <TermsClause key={number} number={number} clause={clause} />;
+                        })}
+                    </ol>
+                )}
+            </section>
+        );
+    }
+}
+
+interface TermsClauseProps {
+    readonly number: string;
+    readonly clause: Clause;
+}
+
+class TermsClause extends StatelessComponent<TermsClauseProps> {
+    override build() {
+        const { number, clause } = this.props;
+        const { text, items }: ClauseContent = typeof clause === "string" ? { text: clause } : clause;
+
+        return (
+            <li>
+                <span className="tac__num">{number}</span>
+                <div>
+                    <p>{text}</p>
+                    {items && items.length > 0 && (
+                        <ul>
+                            {items.map((item) => (
+                                <li key={item}>{item}</li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            </li>
+        );
+    }
 }

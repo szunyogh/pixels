@@ -1,3 +1,4 @@
+import { Provider } from "ctrl-state";
 import { Theme } from "../controllers/setting/setting.state";
 import { SavedViewModel } from "../models/saved_view.model";
 
@@ -5,6 +6,8 @@ export enum StorageKind {
     Local = "local",
     Session = "session",
 }
+
+export const storageService = new Provider(() => new StorageService());
 
 export class StorageService {
     static readonly KEYS = {

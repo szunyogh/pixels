@@ -9,13 +9,13 @@ import NotFoundPage from "../ui/pages/not_found.page";
 export const router = createBrowserRouter([
     {
         path: "/",
-        Component: App,
+        element: <App />,
         children: [
-            { index: true, Component: BoardPage },
-            { path: "/impresszum", Component: ImprintPage },
-            { path: "/aszf", Component: TermsAndConditionsPage },
-            { path: "/adatvedelem", Component: PrivacyPolicyPage },
-            { path: "*", Component: NotFoundPage },
+            { index: true, element: <BoardPage /> },
+            { path: "/impresszum", element: <ImprintPage /> },
+            { path: "/aszf", element: <TermsAndConditionsPage /> },
+            { path: "/adatvedelem", element: <PrivacyPolicyPage /> },
+            { path: "*", element: <NotFoundPage /> },
         ],
     },
 ]);

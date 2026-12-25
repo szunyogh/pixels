@@ -19,6 +19,7 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
+    "jsxImportSource": "ctrl-state",
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,

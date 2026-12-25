@@ -4,7 +4,7 @@ import type { PointModel } from "../../models/point.model";
 import type { RectModel } from "../../models/rect.model";
 import type { RegionModel } from "../../models/region.model";
 import { checkSelection } from "../../utils/selection.rules";
-import type { SelectionCheck } from "../../models/selection_check.model";
+import { SelectionCheckModel } from "../../models/selection_check.model";
 
 export enum StatusTone {
     Idle = "idle",
@@ -46,9 +46,9 @@ export class BoardState implements BoardFields {
     readonly scrollX: number;
     readonly scrollY: number;
 
-    private readonly check: SelectionCheck;
+    private readonly check: SelectionCheckModel;
 
-    private constructor(fields: BoardFields, check: SelectionCheck) {
+    private constructor(fields: BoardFields, check: SelectionCheckModel) {
         this.regions = fields.regions;
         this.sel = fields.sel;
         this.myReservation = fields.myReservation;

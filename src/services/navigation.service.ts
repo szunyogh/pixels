@@ -1,4 +1,9 @@
+import { Provider } from "ctrl-state";
+import { router } from "../core/router";
+
 type AppNavigator = { navigate(to: string): unknown };
+
+export const navigationService = new Provider(() => new NavigationService(router));
 
 export class NavigationService {
     private readonly _router: AppNavigator;

@@ -1,45 +1,61 @@
-import { useRead, useSelect } from "ctrl-state";
-import { PurchaseController } from "../../../controllers/purchase/purchase.controller";
+import { ConsumerStatefulComponent, type ComponentRef } from "ctrl-state";
+import { Translation } from "react-i18next";
 import { CloseIcon } from "../../../assets/icons";
+import { purchaseController } from "../../../controllers/purchase/purchase.controller";
 import PurchaseForm from "./purchase_form.widget";
-import { useEffect } from "react";
 import "../../theme/purchase/purchase_drawer.widget.css";
-import { useTranslation } from "react-i18next";
 
-function useEscapeKey(active: boolean, handler: () => void) {
-    useEffect(() => {
-        if (!active) return;
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === "Escape") handler();
-        };
-        window.addEventListener("keydown", onKey);
-        return () => window.removeEventListener("keydown", onKey);
-    }, [active, handler]);
-}
+export default class PurchaseDrawer extends ConsumerStatefulComponent {
+    override initState() {
+        window.addEventListener("keydown", this.onKeyDown);
+    }
 
-export default function PurchaseDrawer() {
-    const purchase = useRead(PurchaseController);
-    const open = useSelect(PurchaseController, (s) => s.open);
+    override dispose() {
+        window.removeEventListener("keydown", this.onKeyDown);
+    }
 
-    useEscapeKey(open, () => purchase.close(false));
+    private readonly onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing) {
+            this.close();
+        }
+    };
 
-    const { t } = useTranslation();
+    private readonly close = () => {
+        const purchase = this.ref.read(purchaseController);
+        if (purchase.state.open && !purchase.state.paying) purchase.close(false);
+    };
 
-    return (
-        <aside
-            role="dialog"
-            aria-label={t("drawer.title")}
-            aria-hidden={!open}
-            className={`purchase-drawer${open ? " purchase-drawer--open" : ""}`}
-        >
-            <div className="purchase-drawer__header">
-                <strong className="purchase-drawer__title">{t("drawer.title")}</strong>
-                <button className="icon-btn" onClick={() => purchase.close(false)} aria-label={t("drawer.close")}>
-                    <CloseIcon />
-                </button>
-            </div>
+    override consume(ref: ComponentRef) {
+        const open = ref.watch(purchaseController.select((s) => s.open));
+        const paying = ref.watch(purchaseController.select((s) => s.paying));
 
-            <PurchaseForm />
-        </aside>
-    );
+        return (
+            <Translation>
+                {(t) => (
+                    <aside
+                        role="dialog"
+                        aria-label={t("drawer.title")}
+                        aria-hidden={!open}
+                        inert={!open}
+                        className={open ? "purchase-drawer purchase-drawer--open" : "purchase-drawer"}
+                    >
+                        <div className="purchase-drawer__header">
+                            <strong className="purchase-drawer__title">{t("drawer.title")}</strong>
+                            <button
+                                type="button"
+                                className="icon-btn"
+                                onClick={this.close}
+                                disabled={paying}
+                                aria-label={t("drawer.close")}
+                            >
+                                <CloseIcon />
+                            </button>
+                        </div>
+
+                        {open && <PurchaseForm />}
+                    </aside>
+                )}
+            </Translation>
+        );
+    }
 }

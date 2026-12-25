@@ -1,24 +1,23 @@
-import { useEffect, useRef } from "react";
-import { useSelect } from "ctrl-state";
-import { BoardController } from "../../controllers/board/board.controller";
+import { ConsumerComponent, type ComponentRef } from "ctrl-state";
+import { boardController } from "../../controllers/board/board.controller";
+import { settingController } from "../../controllers/setting/setting.controller";
+import type { RegionModel } from "../../models/region.model";
 import { GRID } from "../../utils/constants";
 import { Geometry } from "../../utils/geometry";
 import { Viewport } from "../../utils/viewport";
-import "../theme/minimap.widget.css";
-import { cssVars } from "../theme/css_vars";
 import { canvasTheme } from "../theme/canvas_theme";
-import { SettingController } from "../../controllers/setting/setting.controller";
+import { cssVars } from "../theme/css_vars";
+import "../theme/minimap.widget.css";
 
 const SCALE = 1.5;
-
 const SIZE = Math.round(160 * SCALE);
 const BORDER = 1;
 const PAD = Math.round(6 * SCALE);
 const MAP = SIZE - 2 * (BORDER + PAD);
-
 const OUTER_RADIUS = Math.round(9 * SCALE);
 const MAP_RADIUS = OUTER_RADIUS - BORDER - PAD;
 const FRAME_MIN = Math.round(8 * SCALE);
+const CELL_SCALE = MAP / GRID;
 
 const LAYOUT_VARS = cssVars({
     "--mm-size": `${SIZE}px`,
@@ -29,67 +28,93 @@ const LAYOUT_VARS = cssVars({
     "--mm-map-radius": `${MAP_RADIUS}px`,
 });
 
-export default function Minimap() {
-    const regions = useSelect(BoardController, (s) => s.regions);
-    const vx = useSelect(BoardController, (s) => s.sx);
-    const vy = useSelect(BoardController, (s) => s.sy);
-    const vw = useSelect(BoardController, (s) => s.viewW);
-    const vh = useSelect(BoardController, (s) => s.viewH);
-    const hidden = useSelect(BoardController, (s) => s.atMinZoom);
+export default class Minimap extends ConsumerComponent {
+    override consume(ref: ComponentRef) {
+        const hidden = ref.watch(boardController.select((s) => s.atMinZoom));
 
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-
-    const theme = useSelect(SettingController, (s) => s.theme);
-
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        if (!canvas) return;
-        const dpr = window.devicePixelRatio || 1;
-        const size = Math.round(MAP * dpr);
-        if (canvas.width !== size || canvas.height !== size) {
-            canvas.width = size;
-            canvas.height = size;
-        }
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const theme = canvasTheme();
-
-        ctx.fillStyle = theme.boardSurface;
-        ctx.fillRect(0, 0, MAP, MAP);
-
-        const k = MAP / GRID;
-        for (const r of regions) {
-            ctx.fillStyle = r.status === "Reserved" ? theme.minimapReserved : theme.minimapTaken;
-            ctx.fillRect(r.x * k, r.y * k, Math.max(1, r.w * k), Math.max(1, r.h * k));
-        }
-    }, [regions, theme]);
-
-    const k = MAP / Viewport.WORLD_SIZE;
-    const left = Geometry.clamp(vx, 0, Viewport.WORLD_SIZE) * k;
-    const right = Geometry.clamp(vx + vw, 0, Viewport.WORLD_SIZE) * k;
-    const top = Geometry.clamp(vy, 0, Viewport.WORLD_SIZE) * k;
-    const bottom = Geometry.clamp(vy + vh, 0, Viewport.WORLD_SIZE) * k;
-
-    const frameW = Math.max(FRAME_MIN, right - left);
-    const frameH = Math.max(FRAME_MIN, bottom - top);
-    const frameX = Math.min(left, MAP - frameW);
-    const frameY = Math.min(top, MAP - frameH);
-
-    return (
-        <div
-            aria-hidden={hidden}
-            className={`board-overlay minimap${hidden ? " minimap--hidden" : ""}`}
-            style={LAYOUT_VARS}
-        >
-            <div className="minimap__map">
-                <canvas ref={canvasRef} className="minimap__canvas" />
-                <div
-                    className="minimap__frame"
-                    style={{ left: frameX, top: frameY, width: frameW, height: frameH }}
-                />
+        return (
+            <div
+                aria-hidden={hidden}
+                className={`board-overlay minimap${hidden ? " minimap--hidden" : ""}`}
+                style={LAYOUT_VARS}
+            >
+                <div className="minimap__map">
+                    <MinimapCanvas />
+                    <ViewportFrame />
+                </div>
             </div>
-        </div>
-    );
+        );
+    }
+}
+
+class MinimapCanvas extends ConsumerComponent {
+    override consume(ref: ComponentRef) {
+        const regions = ref.watch(boardController.select((s) => s.regions));
+        // The palette comes from CSS. Subscribe to theme changes to refresh the bitmap.
+        ref.watch(settingController.select((s) => s.theme));
+
+        return (
+            <canvas
+                className="minimap__canvas"
+                ref={(canvas) => {
+                    if (canvas) drawRegions(canvas, regions);
+                }}
+            />
+        );
+    }
+}
+
+function drawRegions(canvas: HTMLCanvasElement, regions: readonly RegionModel[]) {
+    const dpr = window.devicePixelRatio || 1;
+    const size = Math.round(MAP * dpr);
+    if (canvas.width !== size) canvas.width = size;
+    if (canvas.height !== size) canvas.height = size;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const theme = canvasTheme();
+    ctx.fillStyle = theme.boardSurface;
+    ctx.fillRect(0, 0, MAP, MAP);
+
+    for (const region of regions) {
+        ctx.fillStyle = region.status === "Reserved" ? theme.minimapReserved : theme.minimapTaken;
+        ctx.fillRect(
+            region.x * CELL_SCALE,
+            region.y * CELL_SCALE,
+            Math.max(1, region.w * CELL_SCALE),
+            Math.max(1, region.h * CELL_SCALE),
+        );
+    }
+}
+
+class ViewportFrame extends ConsumerComponent {
+    override consume(ref: ComponentRef) {
+        const sx = ref.watch(boardController.select((s) => s.sx));
+        const sy = ref.watch(boardController.select((s) => s.sy));
+        const viewW = ref.watch(boardController.select((s) => s.viewW));
+        const viewH = ref.watch(boardController.select((s) => s.viewH));
+
+        const left = toMap(sx);
+        const top = toMap(sy);
+        const width = Math.max(FRAME_MIN, toMap(sx + viewW) - left);
+        const height = Math.max(FRAME_MIN, toMap(sy + viewH) - top);
+
+        return (
+            <div
+                className="minimap__frame"
+                style={{
+                    left: Math.min(left, MAP - width),
+                    top: Math.min(top, MAP - height),
+                    width,
+                    height,
+                }}
+            />
+        );
+    }
+}
+
+function toMap(position: number): number {
+    return Geometry.clamp(position, 0, Viewport.WORLD_SIZE) * (MAP / Viewport.WORLD_SIZE);
 }

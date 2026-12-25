@@ -1,53 +1,30 @@
-import { Controller, locator } from "ctrl-state";
-import { StorageService } from "../../services/storage.service";
+import { StateNotifierProvider } from "ctrl-state";
+import { storageService } from "../../services/storage.service";
+import { BaseController } from "../base";
 import { SettingState, Theme } from "./setting.state";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
-export class SettingController extends Controller<SettingState> {
-    protected keepAlive = true;
+export const settingController = new StateNotifierProvider(() => new SettingController());
 
-    private storage = locator.get(StorageService);
+class SettingController extends BaseController<SettingState> {
+    private removeSystemListener?: () => void;
 
     constructor() {
-        super(SettingController.initialState());
+        super(SettingState.create({ systemTheme: Theme.Light }));
     }
 
-    private static initialState(): SettingState {
-        let dark = false;
-        let themePreference: Theme | null = null;
-
-        try {
-            dark = typeof window !== "undefined" && window.matchMedia(DARK_QUERY).matches;
-            themePreference = locator.get(StorageService).loadTheme();
-        } catch (e) {
-            console.error("[SettingController] Failed to load initial theme", e);
-        }
-
-        return SettingState.create({
-            systemTheme: dark ? Theme.Dark : Theme.Light,
-            themePreference,
-        });
+    private get storage() {
+        return this.ref.read(storageService);
     }
 
-    attach(): () => void {
-        try {
-            const mq = window.matchMedia(DARK_QUERY);
-            const onSystemChange = (e: MediaQueryListEvent) => {
-                this.commit((state) => state.copyWith({ systemTheme: e.matches ? Theme.Dark : Theme.Light }));
-            };
+    init() {
+        this.loadPreference();
+        this.listenSystemTheme();
+    }
 
-            mq.addEventListener("change", onSystemChange);
-
-            this.commit((state) => state);
-
-            return () => {
-                mq.removeEventListener("change", onSystemChange);
-            };
-        } catch (e) {
-            console.error("[SettingController] Failed to attach theme listener", e);
-            return () => { };
-        }
+    dispose() {
+        this.removeSystemListener?.();
     }
 
     setTheme(theme: Theme) {
@@ -70,6 +47,31 @@ export class SettingController extends Controller<SettingState> {
             console.error("[SettingController] Failed to save system theme preference", e);
         }
         this.commit((state) => state.copyWith({ themePreference: null }));
+    }
+
+    private loadPreference() {
+        try {
+            const themePreference = this.storage.loadTheme();
+            this.commit((state) => state.copyWith({ themePreference }));
+        } catch (e) {
+            console.error("[SettingController] Failed to load saved theme", e);
+        }
+    }
+
+    private listenSystemTheme() {
+        try {
+            const mq = window.matchMedia(DARK_QUERY);
+            const apply = (dark: boolean) => {
+                this.commit((state) => state.copyWith({ systemTheme: dark ? Theme.Dark : Theme.Light }));
+            };
+            const onChange = (e: MediaQueryListEvent) => apply(e.matches);
+
+            apply(mq.matches);
+            mq.addEventListener("change", onChange);
+            this.removeSystemListener = () => mq.removeEventListener("change", onChange);
+        } catch (e) {
+            console.error("[SettingController] Failed to attach theme listener", e);
+        }
     }
 
     private commit(updater: (current: SettingState) => SettingState) {

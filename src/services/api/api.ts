@@ -1,22 +1,24 @@
 import axios from "axios";
 import type { AxiosInstance } from "axios";
-import { locator } from "ctrl-state";
+import { Provider, Ref } from "ctrl-state";
 import { ApiError, ApiErrorKind } from "../../models/error.model";
-import { StorageService } from "../storage.service";
+import { storageService } from "../storage.service";
 
 export const API_URL: string = import.meta.env.VITE_API_URL ?? "http://localhost:5080";
 
-export class ApiClient {
-    private storageService = locator.get(StorageService);
+export const apiClientProvider = new Provider((ref) => new ApiClient(ref));
 
+export class ApiClient {
     private http: AxiosInstance = axios.create({
         baseURL: API_URL,
         headers: { Accept: "application/json; charset=utf-8" },
     });
 
-    constructor() {
+    constructor(ref: Ref) {
+        const _storageService = ref.read(storageService);
+
         this.http.interceptors.request.use((config) => {
-            config.headers.set("X-Owner-Key", this.storageService.getOwnerKey());
+            config.headers.set("X-Owner-Key", _storageService.getOwnerKey());
             return config;
         });
 
