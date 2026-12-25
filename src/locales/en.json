@@ -84,5 +84,8 @@
         "info": "Information",
         "ok": "OK",
         "cancel": "Cancel"
+    },
+    "board": {
+        "clearSelection": "Clear selection"
     }
 }

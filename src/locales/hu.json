@@ -84,5 +84,8 @@
         "info": "Információ",
         "ok": "OK",
         "cancel": "Mégse"
+    },
+    "board": {
+        "clearSelection": "Kijelölés törlése"
     }
 }

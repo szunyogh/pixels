@@ -5,13 +5,13 @@ import { settingController } from "../../controllers/setting/setting.controller"
 import { cssVars } from "../theme/css_vars";
 import { DrawBoard } from "../widgets/board/draw_board.widget";
 import RegionImages from "../widgets/board/region_images.widget";
-import SelectionBox from "../widgets/board/selection_box.widget";
 import ZoomControls from "../widgets/board/zoom_controls.widget";
 import Footer from "../widgets/footer.widget";
 import Header from "../widgets/header.widget";
 import Minimap from "../widgets/minimap.widget";
 import PurchaseDrawer from "../widgets/purchase/purchase_drawer.widget";
 import "../theme/board.page.css";
+import SelectionOverlay from "../widgets/board/selection_overlay.widget";
 
 export default class BoardPage extends StatelessComponent {
     override build() {
@@ -103,16 +103,16 @@ class BoardCanvas extends ConsumerStatefulComponent {
         }
     };
 
-    private readonly onPointerUp = (event: CanvasPointerEvent) => {
+    private readonly onPointerEnd = (event: CanvasPointerEvent) => {
         if (event.pointerId !== this.activePointerId) return;
-        this.activePointerId = null;
-        this.board.endSelection();
-    };
 
-    private readonly onPointerCancel = (event: CanvasPointerEvent) => {
-        if (event.pointerId !== this.activePointerId) return;
         this.activePointerId = null;
-        this.board.clearSelection();
+
+        if (event.type === "pointerup" || event.pointerType === "mouse") {
+            this.board.endSelection();
+        } else {
+            this.board.clearSelection();
+        }
     };
 
     override consume(ref: ComponentRef) {
@@ -131,9 +131,9 @@ class BoardCanvas extends ConsumerStatefulComponent {
             <canvas
                 onPointerDown={this.onPointerDown}
                 onPointerMove={this.onPointerMove}
-                onPointerUp={this.onPointerUp}
-                onPointerCancel={this.onPointerCancel}
-                onLostPointerCapture={this.onPointerCancel}
+                onPointerUp={this.onPointerEnd}
+                onPointerCancel={this.onPointerEnd}
+                onLostPointerCapture={this.onPointerEnd}
                 className={canvasClass}
                 style={{ width, height }}
                 ref={(canvas) => {
@@ -173,14 +173,5 @@ class BoardLayer extends ConsumerComponent {
                 <SelectionOverlay sx={sx} sy={sy} zoom={zoom} />
             </div>
         );
-    }
-}
-
-class SelectionOverlay extends ConsumerComponent<{ sx: number; sy: number; zoom: number }> {
-    override consume(ref: ComponentRef) {
-        const sel = ref.watch(boardController.select((s) => s.sel));
-        const ok = ref.watch(boardController.select((s) => s.selValid));
-        if (!sel) return null;
-        return <SelectionBox sel={sel} ok={ok} {...this.props} />;
     }
 }
