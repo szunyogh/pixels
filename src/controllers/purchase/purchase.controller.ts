@@ -1,168 +1,153 @@
-import { CheckoutResult, PurchaseState } from "./purchase.state";
-import { RegionStatus, type RegionModel } from "../../models/region.model";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "../../utils/constants";
-import { boardController } from "../board/board.controller";
-import { BaseController } from "../base";
 import { StateNotifierProvider } from "ctrl-state";
+import type { RegionModel } from "../../models/region.model";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "../../utils/constants";
+import { BaseController } from "../base";
+import { CheckoutResult, PurchaseState } from "./purchase.state";
+
+type LocalPurchase = (reservation: RegionModel, file: File) => boolean;
+interface DrawerSession {
+    readonly complete: LocalPurchase;
+    readonly resolve: (confirmed: boolean) => void;
+}
 
 export const purchaseController = new StateNotifierProvider(() => new PurchaseController());
 
 class PurchaseController extends BaseController<PurchaseState> {
-    private _resolve: ((value: boolean) => void) | null = null;
+    private session: DrawerSession | null = null;
+    private disposed = false;
 
     constructor() {
-        super(PurchaseState.initial(PurchaseController.consumeCheckoutResult()));
+        super(PurchaseState.initial(null));
     }
 
-    init(): void {
+    override init(): void {
+        if (typeof window === "undefined") return;
         window.addEventListener("pageshow", this.onPageShow);
+        const checkoutResult = this.consumeCheckoutResult();
+        if (checkoutResult !== null) this.state = this.state.copyWith({ checkoutResult });
     }
 
-    dispose(): void {
-        window.removeEventListener("pageshow", this.onPageShow);
+    override dispose(): void {
+        if (this.disposed) return;
+        this.disposed = true;
+        if (typeof window !== "undefined") window.removeEventListener("pageshow", this.onPageShow);
         this.settle(false);
-        const { previewUrl } = this.state;
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        if (this.state.previewUrl) URL.revokeObjectURL(this.state.previewUrl);
     }
 
-    private static consumeCheckoutResult(): CheckoutResult | null {
+    private consumeCheckoutResult(): CheckoutResult | null {
         try {
-            const result = new URLSearchParams(window.location.search).get("checkout");
+            const url = new URL(window.location.href);
+            const result = url.searchParams.get("checkout");
             if (!result) return null;
-            window.history.replaceState({}, "", window.location.pathname);
+            url.searchParams.delete("checkout");
+            window.history.replaceState(window.history.state, "", url.href);
             return result === "success" ? CheckoutResult.Succes : CheckoutResult.Cancel;
-        } catch (e) {
-            console.error("[PurchaseController] Failed to read checkout result", e);
+        } catch (error) {
+            console.error("[PurchaseController] Failed to read checkout result", error);
             return null;
         }
     }
 
-    setReservation(reservation: RegionModel | null) {
-        try {
-            const expiredWhileIdle = reservation === null && !this.state.paying;
-            const newStateValues = { reservation, open: this.state.open && !expiredWhileIdle };
-            this.changeState((state) => state.copyWith(newStateValues));
-            if (expiredWhileIdle) this.settle(false);
-        } catch (e) {
-            console.error("[PurchaseController] Failed to set reservation", e);
+    private readonly onPageShow = (event: PageTransitionEvent) => {
+        if (event.persisted && this.state.paying) {
+            this.state = this.state.copyWith({ paying: false });
         }
+    };
+
+    dismissNotice(): void {
+        this.state = this.state.copyWith({ checkoutResult: null });
     }
 
-    openDrawer(reservation: RegionModel): Promise<boolean> {
-        try {
-            this.settle(false);
-            const newStateValues = {
-                reservation,
-                open: true,
-                ...this.replaceFile(null),
-                problemMessage: null,
-                acceptedTerms: false,
-            };
-            this.changeState((state) => state.copyWith(newStateValues));
-        } catch (e) {
-            console.error("[PurchaseController] Failed to open drawer", e);
-            return Promise.resolve(false);
+    setReservation(reservation: RegionModel | null): void {
+        if (this.disposed) return;
+        if (reservation === null && !this.state.paying) {
+            this.close(false);
+            return;
         }
+        this.state = this.state.copyWith({ reservation });
+    }
+
+    openDrawer(reservation: RegionModel, complete: LocalPurchase): Promise<boolean> {
+        if (this.disposed || this.state.paying) return Promise.resolve(false);
+
+        const previousUrl = this.state.previewUrl;
+        const next = PurchaseState.initial(this.state.checkoutResult).copyWith({ reservation, open: true });
+        this.settle(false);
+        if (previousUrl) URL.revokeObjectURL(previousUrl);
 
         return new Promise<boolean>((resolve) => {
-            this._resolve = resolve;
+            this.session = { complete, resolve };
+            this.state = next;
         });
     }
 
-    close(value: boolean) {
-        try {
-            if (this.state.paying) return;
-
-            this.settle(value);
-            this.changeState((state) => state.copyWith({ open: false }));
-        } catch (e) {
-            console.error("[PurchaseController] Failed to close drawer", e);
-        }
+    close(confirmed = false): void {
+        if (this.disposed || this.state.paying) return;
+        this.finish(confirmed);
     }
 
-    selectFile(file: File) {
-        try {
-            if (this.state.paying) return;
-
-            const problemMessage = this.validateImageFile(file);
-            const problemValues = {
-                ...this.replaceFile(problemMessage ? null : file),
-                problemMessage,
-            };
-            this.changeState((state) => state.copyWith(problemValues));
-        } catch (e) {
-            console.error("[PurchaseController] Failed to select file", e);
-            this.indicator.error("A fájl feldolgozása nem sikerült.");
-        }
-    }
-
-    setAcceptedTerms(acceptedTerms: boolean) {
-        this.changeState((state) => state.copyWith({ acceptedTerms }));
-    }
-
-    dismissNotice() {
-        this.changeState((state) => state.copyWith({ checkoutResult: null }));
-    }
-
-    async confirm() {
-        try {
-            const { reservation, file, canSubmit } = this.state;
-            if (!canSubmit || !reservation || !file) return;
-
-            this.changeState((state) => state.copyWith({ paying: true }));
-
-            const region = reservation.copyWith({ status: RegionStatus.Sold, imageUrl: URL.createObjectURL(file), expiresAt: null });
-
-            this.ref.read(boardController).changeState((s) => s.copyWith({
-                regions: [...s.regions, region],
-                sel: null,
-                anchor: null,
-                myReservation: null,
-            }));
-            //await uploadImage(reservation.id, file);
-            //const { url } = await startCheckout(reservation.id);
-            //window.location.assign(url);
-            this.changeState((state) => state.copyWith({ paying: false }));
-
-            this.close(true);
-        } catch (e) {
-            console.error("[PurchaseController] Failed to confirm purchase", e);
-            this.changeState((state) => state.copyWith({ paying: false }));
-            this.indicator.error(this.toErrorMessage(e));
-        }
-    }
-
-    private settle(value: boolean) {
-        this._resolve?.(value);
-        this._resolve = null;
-    }
-
-    private replaceFile(file: File | null): { file: File | null; previewUrl: string | null } {
+    private finish(confirmed: boolean): void {
         const { previewUrl } = this.state;
+        const next = PurchaseState.initial(this.state.checkoutResult);
+        this.settle(confirmed);
+        this.state = next;
         if (previewUrl) URL.revokeObjectURL(previewUrl);
-        return { file, previewUrl: file ? URL.createObjectURL(file) : null };
+    }
+
+    private settle(confirmed: boolean): void {
+        const previous = this.session;
+        this.session = null;
+        previous?.resolve(confirmed);
+    }
+
+    selectFile(file: File): void {
+        if (!this.session || this.state.paying) return;
+        const problemMessage = this.validateImageFile(file);
+        const previousUrl = this.state.previewUrl;
+        let previewUrl: string | null = null;
+
+        try {
+            if (!problemMessage) previewUrl = URL.createObjectURL(file);
+            this.state = this.state.copyWith({
+                file: problemMessage ? null : file, previewUrl, problemMessage,
+            });
+            if (previousUrl) URL.revokeObjectURL(previousUrl);
+        } catch (error) {
+            if (previewUrl && previewUrl !== this.state.previewUrl) URL.revokeObjectURL(previewUrl);
+            console.error("[PurchaseController] Failed to select file", error);
+            void this.indicator.error("A fájl feldolgozása nem sikerült.");
+        }
+    }
+
+    setAcceptedTerms(acceptedTerms: boolean): void {
+        if (!this.session || this.state.paying) return;
+        this.state = this.state.copyWith({ acceptedTerms });
+    }
+
+    async confirm(): Promise<void> {
+        const { reservation, file, canSubmit } = this.state;
+        const session = this.session;
+        if (!session || !canSubmit || !reservation || !file) return;
+        if (reservation.expiresAt && Date.now() >= reservation.expiresAt.getTime()) {
+            this.finish(false);
+            return;
+        }
+
+        try {
+            this.state = this.state.copyWith({ paying: true });
+            const confirmed = session.complete(reservation, file);
+            this.finish(confirmed);
+        } catch (error) {
+            console.error("[PurchaseController] Failed to confirm purchase", error);
+            this.state = this.state.copyWith({ paying: false });
+            void this.indicator.error(error instanceof TypeError ? "errors.serverUnreachable" : "errors.unknown");
+        }
     }
 
     private validateImageFile(file: Pick<File, "type" | "size">): string | null {
-        if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-            return "errors.invalidImageType";
-        }
-        if (file.size > MAX_IMAGE_BYTES) {
-            return "errors.imageTooLarge";
-        }
+        if (!ALLOWED_IMAGE_TYPES.some((type) => type === file.type)) return "errors.invalidImageType";
+        if (file.size > MAX_IMAGE_BYTES) return "errors.imageTooLarge";
         return null;
     }
-
-    private toErrorMessage(error: unknown): string {
-        if (error instanceof TypeError) return "errors.serverUnreachable";
-        return "errors.unknown";
-    }
-
-    private onPageShow = (e: PageTransitionEvent) => {
-        try {
-            if (e.persisted) this.changeState((state) => state.copyWith({ paying: false }));
-        } catch (err) {
-            console.error("[PurchaseController] Failed to handle pageshow", err);
-        }
-    };
 }

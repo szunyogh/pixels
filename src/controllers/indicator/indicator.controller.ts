@@ -7,10 +7,10 @@ export interface ConfirmOptions {
     confirmLabel?: string;
     cancelLabel?: string;
 }
-
 export const indicatorController = new StateNotifierProvider(() => new IndicatorController());
 class IndicatorController extends StateNotifier<IndicatorState> {
     private nextId = 0;
+    private disposed = false;
     private readonly resolvers = new Map<number, (confirmed: boolean) => void>();
 
     constructor() {
@@ -18,6 +18,7 @@ class IndicatorController extends StateNotifier<IndicatorState> {
     }
 
     show(options: DialogOptions): Promise<boolean> {
+        if (this.disposed) return Promise.resolve(false);
         return new Promise<boolean>((resolve) => {
             const id = this.nextId++;
             this.resolvers.set(id, resolve);
@@ -27,29 +28,33 @@ class IndicatorController extends StateNotifier<IndicatorState> {
         });
     }
 
+    private notify(type: DialogType, message: ReactNode, title?: string): Promise<boolean> {
+        return this.show(title === undefined ? { type, message } : { type, message, title });
+    }
+
     success(message: ReactNode, title?: string): Promise<boolean> {
-        return this.show({ type: DialogType.Success, message, title });
+        return this.notify(DialogType.Success, message, title);
     }
 
     warning(message: ReactNode, title?: string): Promise<boolean> {
-        return this.show({ type: DialogType.Warning, message, title });
+        return this.notify(DialogType.Warning, message, title);
     }
 
     error(message: ReactNode, title?: string): Promise<boolean> {
-        return this.show({ type: DialogType.Error, message, title });
+        return this.notify(DialogType.Error, message, title);
     }
 
     info(message: ReactNode, title?: string): Promise<boolean> {
-        return this.show({ type: DialogType.Info, message, title });
+        return this.notify(DialogType.Info, message, title);
     }
 
     confirm(message: ReactNode, options: ConfirmOptions = {}): Promise<boolean> {
         return this.show({ type: DialogType.Warning, message, confirm: true, ...options });
     }
 
-    close(confirmed = false) {
+    close(confirmed = false, expectedId?: number): void {
         const current = this.state.current;
-        if (!current) return;
+        if (this.disposed || !current || (expectedId !== undefined && current.id !== expectedId)) return;
 
         this.resolvers.get(current.id)?.(confirmed);
         this.resolvers.delete(current.id);
@@ -57,6 +62,7 @@ class IndicatorController extends StateNotifier<IndicatorState> {
     }
 
     override dispose(): void {
+        this.disposed = true;
         for (const resolve of this.resolvers.values()) resolve(false);
         this.resolvers.clear();
     }

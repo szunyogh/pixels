@@ -8,74 +8,66 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
 export const settingController = new StateNotifierProvider(() => new SettingController());
 
 class SettingController extends BaseController<SettingState> {
-    private removeSystemListener?: () => void;
+    private media: MediaQueryList | null = null;
 
     constructor() {
         super(SettingState.create({ systemTheme: Theme.Light }));
     }
 
-    private get storage() {
-        return this.ref.read(storageService);
-    }
-
-    init() {
-        this.loadPreference();
-        this.listenSystemTheme();
-    }
-
-    dispose() {
-        this.removeSystemListener?.();
-    }
-
-    setTheme(theme: Theme) {
+    override init(): void {
+        let themePreference: Theme | null = null;
         try {
-            this.storage.saveTheme(theme);
-        } catch (e) {
-            console.error("[SettingController] Failed to save theme", e);
+            themePreference = this.ref.read(storageService).loadTheme() ?? null;
+        } catch (error) {
+            console.error("[SettingController] Failed to load theme", error);
         }
-        this.commit((state) => state.copyWith({ themePreference: theme }));
+
+        if (typeof window !== "undefined" && window.matchMedia) {
+            this.media = window.matchMedia(DARK_QUERY);
+            this.media.addEventListener("change", this.onSystemTheme);
+        }
+
+        this.commit(this.state.copyWith({
+            themePreference,
+            systemTheme: this.media?.matches ? Theme.Dark : Theme.Light,
+        }));
     }
 
-    toggleTheme() {
+    override dispose(): void {
+        this.media?.removeEventListener("change", this.onSystemTheme);
+        this.media = null;
+    }
+
+    setTheme(theme: Theme): void {
+        this.savePreference(theme);
+    }
+
+    toggleTheme(): void {
         this.setTheme(this.state.isDark ? Theme.Light : Theme.Dark);
     }
 
-    followSystemTheme() {
-        try {
-            this.storage.saveTheme(null);
-        } catch (e) {
-            console.error("[SettingController] Failed to save system theme preference", e);
-        }
-        this.commit((state) => state.copyWith({ themePreference: null }));
+    followSystemTheme(): void {
+        this.savePreference(null);
     }
 
-    private loadPreference() {
+    private savePreference(themePreference: Theme | null): void {
         try {
-            const themePreference = this.storage.loadTheme();
-            this.commit((state) => state.copyWith({ themePreference }));
-        } catch (e) {
-            console.error("[SettingController] Failed to load saved theme", e);
+            this.ref.read(storageService).saveTheme(themePreference);
+        } catch (error) {
+            console.error("[SettingController] Failed to save theme", error);
         }
+        this.commit(this.state.copyWith({ themePreference }));
     }
 
-    private listenSystemTheme() {
-        try {
-            const mq = window.matchMedia(DARK_QUERY);
-            const apply = (dark: boolean) => {
-                this.commit((state) => state.copyWith({ systemTheme: dark ? Theme.Dark : Theme.Light }));
-            };
-            const onChange = (e: MediaQueryListEvent) => apply(e.matches);
+    private readonly onSystemTheme = (event: MediaQueryListEvent) => {
+        const systemTheme = event.matches ? Theme.Dark : Theme.Light;
+        this.commit(this.state.copyWith({ systemTheme }));
+    };
 
-            apply(mq.matches);
-            mq.addEventListener("change", onChange);
-            this.removeSystemListener = () => mq.removeEventListener("change", onChange);
-        } catch (e) {
-            console.error("[SettingController] Failed to attach theme listener", e);
+    private commit(next: SettingState): void {
+        if (typeof document !== "undefined" && document.documentElement.dataset.theme !== next.theme) {
+            document.documentElement.dataset.theme = next.theme;
         }
-    }
-
-    private commit(updater: (current: SettingState) => SettingState) {
-        this.changeState(updater);
-        document.documentElement.dataset.theme = this.state.theme;
+        this.state = next;
     }
 }

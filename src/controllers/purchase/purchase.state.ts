@@ -55,7 +55,9 @@ export class PurchaseState implements PurchaseFields {
     }
 
     copyWith(changes: Partial<PurchaseFields>): PurchaseState {
-        return new PurchaseState({ ...this, ...changes });
+        const entries = Object.entries(changes).filter(([, value]) => value !== undefined);
+        if (entries.every(([key, value]) => Object.is(this[key as keyof PurchaseFields], value))) return this;
+        return new PurchaseState({ ...this, ...Object.fromEntries(entries) });
     }
 
     get hasReservation(): boolean {
@@ -101,10 +103,7 @@ export class PurchaseState implements PurchaseFields {
     get expiresAtText(): string | null {
         const expiresAt = this.reservation?.expiresAt;
         if (!expiresAt) return null;
-        return new Date(expiresAt).toLocaleTimeString(NUM_LOCALE, {
-            hour: "2-digit",
-            minute: "2-digit",
-        });
+        return expiresAt.toLocaleTimeString(NUM_LOCALE, { hour: "2-digit", minute: "2-digit" });
     }
 
     get previewWidth(): number {
@@ -116,11 +115,12 @@ export class PurchaseState implements PurchaseFields {
     }
 
     get canSubmit(): boolean {
-        return this.hasReservation && this.hasFile && this.acceptedTerms && !this.paying;
+        return this.open && this.hasReservation && this.hasFile && !this.problemMessage &&
+            this.acceptedTerms && !this.paying;
     }
 
     private scaled(side: number): number {
-        if (!this.reservation) return 0;
+        if (this.width <= 0 || this.height <= 0) return 0;
         const scale = Math.min(PREVIEW_MAX.w / this.width, PREVIEW_MAX.h / this.height);
         return Math.max(1, Math.round(side * scale));
     }

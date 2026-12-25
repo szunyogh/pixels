@@ -12,7 +12,7 @@ export class Indicator extends ConsumerComponent {
                 key={current.id}
                 {...current.options}
                 open
-                onClose={(confirmed) => ref.read(indicatorController).close(confirmed)}
+                onClose={(confirmed) => ref.read(indicatorController).close(confirmed, current.id)}
             />
         );
     }

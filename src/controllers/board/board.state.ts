@@ -4,7 +4,7 @@ import type { PointModel } from "../../models/point.model";
 import type { RectModel } from "../../models/rect.model";
 import type { RegionModel } from "../../models/region.model";
 import { checkSelection } from "../../utils/selection.rules";
-import { SelectionCheckModel } from "../../models/selection_check.model";
+import type { SelectionCheckModel } from "../../models/selection_check.model";
 
 export enum StatusTone {
     Idle = "idle",
@@ -49,6 +49,7 @@ export class BoardState implements BoardFields {
     private readonly check: SelectionCheckModel;
 
     private constructor(fields: BoardFields, check: SelectionCheckModel) {
+        this.check = check;
         this.regions = fields.regions;
         this.sel = fields.sel;
         this.myReservation = fields.myReservation;
@@ -62,7 +63,6 @@ export class BoardState implements BoardFields {
         this.viewHeight = fields.viewHeight;
         this.scrollX = fields.scrollX;
         this.scrollY = fields.scrollY;
-        this.check = check;
     }
 
     static create(init: BoardChanges = {}): BoardState {
@@ -85,17 +85,12 @@ export class BoardState implements BoardFields {
     }
 
     copyWith(changes: BoardChanges): BoardState {
-        const defined = Object.fromEntries(
-            Object.entries(changes).filter(([, value]) => value !== undefined),
-        ) as BoardChanges;
+        const entries = Object.entries(changes).filter(([, value]) => value !== undefined);
+        if (entries.every(([key, value]) => Object.is(this[key as keyof BoardFields], value))) return this;
 
-        const fields: BoardFields = { ...this, ...defined };
+        const fields: BoardFields = { ...this, ...Object.fromEntries(entries) };
         const unchanged = fields.sel === this.sel && fields.regions === this.regions;
-
-        return new BoardState(
-            fields,
-            unchanged ? this.check : checkSelection(fields.sel, fields.regions),
-        );
+        return new BoardState(fields, unchanged ? this.check : checkSelection(fields.sel, fields.regions));
     }
 
     get selValid(): boolean {
@@ -108,11 +103,26 @@ export class BoardState implements BoardFields {
 
     get status(): StatusTone {
         if (!this.sel) return StatusTone.Idle;
-        return this.check.valid ? StatusTone.Ok : StatusTone.Error;
+        if (this.reserving) return StatusTone.Busy;
+        return this.selValid ? StatusTone.Ok : StatusTone.Error;
+    }
+
+    get matchesReservation(): boolean {
+        const { sel, myReservation: region } = this;
+        return !!sel && !!region && sel.x === region.x && sel.y === region.y &&
+            sel.w === region.w && sel.h === region.h;
     }
 
     get canBuy(): boolean {
-        return this.selValid && !this.anchor;
+        return !this.disabled && !this.reserving && !this.anchor && this.selValid && this.matchesReservation;
+    }
+
+    get canvasClass(): string {
+        return [
+            "board-canvas",
+            this.disabled && "board-canvas--disabled",
+            this.panning && "board-canvas--panning",
+        ].filter(Boolean).join(" ");
     }
 
     get minZoom(): number {
